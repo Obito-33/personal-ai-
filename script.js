@@ -1,9 +1,7 @@
-
 const chat = document.getElementById("chat");
 const input = document.getElementById("userInput");
 
-const AI_BACKEND_URL = "https://jesustyson-ai-backend.jamaltyson378.workers.dev";
-// We will add your secure AI backend URL next.
+const AI_BACKEND_URL = "https://jesustyson-ai-backend.jamaltyson378.workers.dev/";
 
 let history = JSON.parse(
   localStorage.getItem("jesustyson_history") || "[]"
@@ -31,6 +29,71 @@ function renderHistory() {
   });
 }
 
+function getReply(data) {
+  if (!data || typeof data !== "object") return null;
+
+  const directReply =
+    data.reply ??
+    data.text ??
+    data.output_text ??
+    (typeof data.response === "string" ? data.response : null);
+
+  if (typeof directReply === "string" && directReply.trim()) {
+    return directReply.trim();
+  }
+
+  // Accept the usual Gemini generateContent response shape.
+  const candidates =
+    data.candidates ??
+    data.response?.candidates ??
+    data.data?.candidates;
+
+  if (Array.isArray(candidates)) {
+    const parts = candidates[0]?.content?.parts;
+    if (Array.isArray(parts)) {
+      const text = parts
+        .map(part => part.text)
+        .filter(part => typeof part === "string")
+        .join("\n")
+        .trim();
+      if (text) return text;
+    }
+  }
+
+  // Accept Gemini Interactions API model_output steps.
+  const steps = data.steps ?? data.response?.steps;
+  if (Array.isArray(steps)) {
+    const text = steps
+      .filter(step => step.type === "model_output")
+      .flatMap(step => step.content || [])
+      .map(part => part.text)
+      .filter(part => typeof part === "string")
+      .join("\n")
+      .trim();
+    if (text) return text;
+  }
+
+  return null;
+}
+
+function getBackendError(data, response, rawBody) {
+  const error = data?.error ?? data?.message ?? data?.detail;
+  if (typeof error === "string" && error.trim()) {
+    return error.trim();
+  }
+  if (error && typeof error === "object") {
+    const message = error.message ?? error.details ?? error.status;
+    if (typeof message === "string" && message.trim()) {
+      return message.trim();
+    }
+  }
+  if (typeof rawBody === "string" && rawBody.trim()) {
+    return rawBody.trim().slice(0, 1000);
+  }
+
+  return `HTTP ${response.status} ${response.statusText || "AI server error"}`;
+}
+
 async function sendMessage() {
   const message = input.value.trim();
   if (!message) return;
@@ -44,19 +107,11 @@ async function sendMessage() {
   addMessage(message, "user");
   saveHistory();
 
-  if (!AI_BACKEND_URL) {
-    const reply =
-      "Your message was received! JESUSTYSON AI backend is not connected yet. We will connect the real AI in the next step.";
-    history.push({ text: reply, type: "bot" });
-    addMessage(reply, "bot");
-    saveHistory();
-    return;
-  }
-
   const loading = document.createElement("div");
   loading.className = "message bot";
   loading.textContent = "JESUSTYSON AI is thinking...";
   chat.appendChild(loading);
+  chat.scrollTop = chat.scrollHeight;
 
   try {
     const response = await fetch(AI_BACKEND_URL, {
@@ -70,24 +125,43 @@ async function sendMessage() {
       })
     });
 
-    if (!response.ok) {
-      throw new Error("AI server error");
+    const rawBody = await response.text();
+    let data = null;
+
+    if (rawBody) {
+      try {
+        data = JSON.parse(rawBody);
+      } catch {
+        if (response.ok) {
+          throw new Error(
+            `AI server returned HTTP ${response.status}, but its response was not valid JSON: ${rawBody.slice(0, 500)}`
+          );
+        }
+      }
     }
 
-    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(getBackendError(data, response, rawBody));
+    }
+
+    const reply = getReply(data);
+    if (!reply) {
+      throw new Error(
+        "AI server returned success but no reply text. Expected reply, text, output_text, Gemini candidates, or Interactions model_output."
+      );
+    }
+
     loading.remove();
-
-    const reply = data.reply || "No response received.";
-
     history.push({ text: reply, type: "bot" });
     addMessage(reply, "bot");
     saveHistory();
-
     speak(reply);
-
   } catch (error) {
-    loading.textContent =
-      "Connection error. Please check your AI server.";
+    const details = error instanceof TypeError
+      ? `Network/CORS connection failed: ${error.message}. Check the Worker URL and CORS response.`
+      : error.message || String(error);
+
+    loading.textContent = `AI server error: ${details}`;
   }
 }
 
