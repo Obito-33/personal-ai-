@@ -2,7 +2,7 @@
 const chat = document.getElementById("chat");
 const input = document.getElementById("userInput");
 
-const AI_BACKEND_URL = ""; 
+const AI_BACKEND_URL = "https://jesustyson-ai-backend.jamaltyson378.workers.dev/"; 
 // We will add your secure AI backend URL next.
 
 let history = JSON.parse(
