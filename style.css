@@ -40,6 +40,7 @@ body {
 }
 
 .sidebar button,
+.sidebar .ultron-link,
 .suggestions button {
   background: #172239;
   border: 1px solid #293a58;
@@ -51,6 +52,7 @@ body {
 }
 
 .sidebar button:hover,
+.sidebar .ultron-link:hover,
 .suggestions button:hover {
   background: #203b60;
 }
@@ -221,13 +223,15 @@ input {
     display: none;
   }
 
-  .sidebar button {
+  .sidebar button,
+  .sidebar .ultron-link {
     font-size: 0;
     text-align: center;
     padding: 12px 3px;
   }
 
-  .sidebar button::first-letter {
+  .sidebar button::first-letter,
+  .sidebar .ultron-link::first-letter {
     font-size: 19px;
   }
 
