@@ -1,64 +1,93 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JESUSTYSON AI</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="A private AI coding workspace for inspecting and improving your GitHub repositories.">
+  <title>JESUSTYSON AI — Coding Workspace</title>
+  <link rel="stylesheet" href="coding.css">
 </head>
 <body>
-
-<div class="app">
-
-  <aside class="sidebar">
-    <h2>⚡ JESUSTYSON</h2>
-    <button onclick="newChat()">+ New Chat</button>
-    <h3>AI TOOLS</h3>
-    <button onclick="showTool('Study Assistant')">📚 Study Assistant</button>
-    <button onclick="showTool('PDF Assistant')">📄 PDF Assistant</button>
-    <button onclick="showTool('Image Generator')">🎨 Image Generator</button>
-    <button onclick="showTool('Voice Assistant')">🎙️ Voice Assistant</button>
-    <div class="sidebar-bottom">PERSONAL AI v1.0</div>
-  </aside>
-
-  <section class="main">
-    <header>
-      <div>
-        <h2>JESUSTYSON AI</h2>
-        <small><span class="online"></span> Personal AI Assistant</small>
-      </div>
-      <select id="language">
-        <option value="en-US">English</option>
-        <option value="ta-IN">தமிழ்</option>
-      </select>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="brand-mark">J</span><span>JESUSTYSON <b>AI</b><small>CODING WORKSPACE</small></span></a>
+      <div class="top-actions"><span class="access"><i></i> Private workspace</span><a class="back" href="index.html">← Main assistant</a></div>
     </header>
-
-    <div id="chat">
-      <div class="welcome">
-        <div class="logo">⚡</div>
-        <h1>Welcome to JESUSTYSON AI</h1>
-        <p>Your personal AI. Ask anything, anytime.</p>
-        <div class="suggestions">
-          <button onclick="quickAsk('Help me study')">📚 Help me study</button>
-          <button onclick="quickAsk('Explain artificial intelligence')">🧠 Explain AI</button>
-          <button onclick="quickAsk('Speak with me in Tamil')">🎙️ Tamil Chat</button>
-          <button onclick="quickAsk('Give me a creative idea')">💡 Creative ideas</button>
+    <section class="intro">
+      <p class="eyebrow">YOUR AI SOFTWARE ENGINEER</p>
+      <h1>Build anything.<br><em>Ship with confidence.</em></h1>
+      <p class="sub">Connect GitHub, paste a repository URL, and let the agent inspect the project and prepare a file-specific plan.</p>
+    </section>
+    <section class="workspace">
+      <div class="panel task-panel">
+        <div class="panel-heading"><div><span class="step">01</span><h2>Choose a repository</h2></div><span class="muted">GitHub App access</span></div>
+        <label for="repository-url">GitHub repository URL</label>
+        <div class="repo-input-row">
+          <input id="repository-url" list="repository-options" type="url" inputmode="url" autocomplete="url" placeholder="https://github.com/owner/repository" maxlength="500" disabled>
+          <datalist id="repository-options"></datalist>
+          <button id="inspect-repository" class="primary" disabled>Inspect <span>→</span></button>
+        </div>
+        <div id="repo-status" class="status" role="status" aria-live="polite">Connect GitHub to inspect a repository.</div>
+        <div id="repo-details" class="repo-details" hidden>
+          <div class="repo-meta"><div><strong id="repo-name"></strong><span id="repo-branch"></span></div><span id="repo-visibility" class="badge"></span></div>
+          <div class="file-heading"><strong>Repository files</strong><span id="file-count"></span></div>
+          <ul id="file-list" class="file-list" aria-label="Repository file structure"></ul>
+          <p id="tree-note" class="muted tree-note"></p>
         </div>
       </div>
-    </div>
-
-    <div class="input-area">
-      <div class="input-box">
-        <button title="Voice input" onclick="startVoice()">🎙️</button>
-        <input id="userInput" placeholder="Message JESUSTYSON AI..." autocomplete="off">
-        <button class="send" onclick="sendMessage()">➤</button>
+      <aside class="panel connect-panel">
+        <div class="panel-heading"><div><span class="step">02</span><h2>Secure connection</h2></div></div>
+        <div class="github-icon" aria-hidden="true">⌘</div>
+        <h3 id="connection-title">Connect GitHub</h3>
+        <p id="connection-copy">Sign in with the authorized account. Repository access comes from the GitHub App installation.</p>
+        <button id="connect-github" class="secondary">Connect GitHub</button>
+        <button id="disconnect-github" class="text-button" hidden>Disconnect</button>
+        <small class="muted">Authorized account: <b>Obito-33</b></small>
+        <div id="connection-status" class="connection-status" role="status" aria-live="polite">Checking backend configuration…</div>
+      </aside>
+    </section>
+    <section class="task-section panel">
+      <div class="panel-heading"><div><span class="step">03</span><h2>Describe the change</h2></div><span class="muted">English · தமிழ் · Tanglish</span></div>
+      <label for="task">What should JESUSTYSON AI build or fix?</label>
+      <textarea id="task" rows="4" maxlength="5000" placeholder="Example: Find why the mobile navigation is broken, fix it, and explain the changes…" disabled></textarea>
+      <div class="task-footer"><span id="task-count">0 / 5000</span><button id="start-task" class="primary" disabled>Create plan</button></div>
+      <p class="muted task-note">Planning is read-only. After reviewing the plan, you can ask the agent to prepare file changes in this task workspace. Nothing is written to GitHub.</p>
+      <div id="task-result" class="task-result" hidden>
+        <div class="task-result-heading"><div><strong id="task-result-status"></strong><span id="task-result-repo"></span></div><span id="task-result-id" class="badge"></span></div>
+        <p id="task-result-error" class="task-error" hidden></p>
+        <pre id="task-plan" class="task-plan" hidden></pre>
+        <div id="task-controls" class="task-controls"></div>
+        <section id="commit-panel" class="commit-panel" hidden aria-label="Commit approval">
+          <h3>Approve and push to main</h3>
+          <p class="muted">Review the file contents above. This action will create a GitHub commit directly on main.</p>
+          <label for="commit-message">Commit message</label>
+          <input id="commit-message" type="text" maxlength="100" autocomplete="off">
+          <button id="approve-commit" class="primary">Review and approve commit</button>
+        </section>
+        <section id="task-changes" class="task-changes" aria-label="Pending file changes" hidden>
+          <div class="file-heading"><strong>Pending file changes</strong><span id="change-count"></span></div>
+          <p class="muted">These edits are saved with this task for review. They have not changed GitHub.</p>
+          <div id="change-list" class="change-list"></div>
+        </section>
       </div>
-      <p>JESUSTYSON AI can make mistakes. Verify important information.</p>
-    </div>
-  </section>
-</div>
-
-<script src="script.js?v=20261129-2"></script>
+      <div class="history">
+        <div class="file-heading"><strong>Recent tasks</strong><button id="refresh-tasks" class="text-button">Refresh</button></div>
+        <div id="task-history" class="task-history"><p class="muted">Sign in to see saved tasks.</p></div>
+      </div>
+    </section>
+    <section class="workflow">
+      <p class="eyebrow">SAFE BY DESIGN</p>
+      <div class="workflow-grid">
+        <article><span>01</span><h3>Inspect</h3><p>Read repository metadata and file structure through the GitHub App.</p></article>
+        <article><span>02</span><h3>Plan</h3><p>Review a model-generated plan based on selected repository files.</p></article>
+        <article><span>03</span><h3>Prepare edits</h3><p>Review the proposed before-and-after contents in the task workspace. No GitHub write happens here.</p></article>
+        <article><span>04</span><h3>Approve</h3><p>Review the affected files and commit message, then explicitly approve the push to main.</p></article>
+      </div>
+    </section>
+    <footer>JESUSTYSON AI · Private coding workspace</footer>
+  </main>
+  <script src="coding-config.js"></script>
+  <script src="coding.js"></script>
 </body>
 </html>
