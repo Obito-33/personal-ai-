@@ -1,6 +1,6 @@
 # JESUSTYSON AI CODER — backend foundation
 
-A separate Cloudflare Worker API and static workspace. It does not replace or deploy the existing chat Worker.
+A separate Cloudflare Worker API for the GitHub Pages coding workspace. The frontend stays on https://obito-33.github.io/personal-ai-/ and the API runs on its own workers.dev host. It does not replace or deploy the existing chat Worker.
 
 ## Implemented
 
@@ -34,7 +34,8 @@ No code execution provider is selected. Cloudflare Containers have no Free plan.
 3. Set the OAuth client ID/secret and App ID/private key with Wrangler secrets. Use the GitHub App's downloaded RSA private key PEM; it is accepted in PKCS#1 or PKCS#8 form. Never place it in public files.
 4. Create a Cloudflare D1 database and set its ID in wrangler.toml.
 5. Create the task queue with npx wrangler queues create jesustyson-agent-tasks. Wrangler creates the dead-letter queue from the consumer configuration if missing.
-6. Apply the D1 migrations and deploy the Worker assets on the same HTTPS origin as APP_ORIGIN. Deployment requires a separate approval.
+6. Set FRONTEND_URL to the GitHub Pages project URL and set coding-config.js apiBaseUrl to the Worker URL. Configure the OAuth callback as https://<worker-host>/auth/callback.
+7. Apply the D1 migrations and deploy the API Worker. The frontend and API use credentialed CORS; the session cookie is Secure and SameSite=None. Some browsers may block third-party cookies, so validate sign-in in the target browser.
 
 Example setup commands:
 
