@@ -4,7 +4,7 @@ import worker from "../agent-worker/src/index.js";
 
 test("health route responds without credentials", async () => {
   const response = await worker.fetch(new Request("https://agent.example/health"), {
-    APP_ORIGIN: "https://agent.example"
+    FRONTEND_URL: "https://agent.example"
   });
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
@@ -15,20 +15,20 @@ test("health route responds without credentials", async () => {
 test("protected routes reject missing sessions", async () => {
   const response = await worker.fetch(new Request("https://agent.example/api/repositories", {
     headers: { Origin: "https://agent.example" }
-  }), { APP_ORIGIN: "https://agent.example" });
+  }), { FRONTEND_URL: "https://agent.example" });
   assert.equal(response.status, 401);
 });
 
 test("protected routes reject another origin before reading a session", async () => {
   const response = await worker.fetch(new Request("https://agent.example/api/repositories", {
     headers: { Origin: "https://evil.example", Cookie: "__Host-jesustyson_session=forged" }
-  }), { APP_ORIGIN: "https://agent.example" });
+  }), { FRONTEND_URL: "https://agent.example" });
   assert.equal(response.status, 403);
 });
 
 test("sign-in reports missing configuration instead of pretending to connect", async () => {
   const response = await worker.fetch(new Request("https://agent.example/auth/github"), {
-    APP_ORIGIN: "https://agent.example"
+    FRONTEND_URL: "https://agent.example"
   });
   assert.equal(response.status, 503);
   assert.match((await response.json()).error, /not configured/i);
