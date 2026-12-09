@@ -35,3 +35,21 @@ test("metered provider and non-allowlisted models require explicit opt-in", () =
     MODEL_API_KEY: "secret-is-test-only", MODEL_NAME: "model"
   }), /metered model providers are disabled/i);
 });
+
+test("normalizes text-block content returned by chat models", () => {
+  const normalized = normalizeModelMessage({
+    choices: [{ finish_reason: "stop", message: {
+      content: [{ type: "text", text: "Repository overview" }, { type: "text", text: "Potential issues" }]
+    } }]
+  });
+  assert.equal(normalized.content, "Repository overview\\nPotential issues");
+  assert.equal(normalized.finishReason, "stop");
+});
+
+test("normalizes legacy response text when message content is absent", () => {
+  const normalized = normalizeModelMessage({
+    response: "Repository analysis",
+    choices: [{ message: { content: null } }]
+  });
+  assert.equal(normalized.content, "Repository analysis");
+});
