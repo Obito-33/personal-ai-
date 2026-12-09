@@ -8,7 +8,7 @@ const STATE_SECONDS = 600;
 
 function cookie(value, maxAge) {
   return SESSION_COOKIE + "=" + value + "; Path=/; Max-Age=" + maxAge +
-    "; HttpOnly; Secure; SameSite=Lax";
+    "; HttpOnly; Secure; SameSite=None";
 }
 
 async function githubUser(accessToken) {
