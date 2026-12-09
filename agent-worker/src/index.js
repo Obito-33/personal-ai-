@@ -1,0 +1,165 @@
+import {
+  consumeRateLimit, corsHeaders, isAllowedOrigin, json, parseRepositoryUrl, readJson
+} from "./security.js";
+import { recordAudit } from "./audit.js";
+import { approveAndCommitTask } from "./commits.js";
+import { finishGithubLogin, logout, requireSession, startGithubLogin } from "./auth.js";
+import { getInstallationToken, inspectRepository, listInstalledRepositories } from "./github.js";
+import {
+  cancelTask, createTask, failTask, getTask, listTasks, processQueuedTask,
+  retryTask, startImplementation
+} from "./tasks.js";
+
+function withCors(response, request, env) {
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(corsHeaders(request, env))) headers.set(key, value);
+  return new Response(response.body, { status: response.status, headers });
+}
+
+function errorResponse(error) {
+  if (error?.status === 404) return json({ error: "Repository not found or not available to this GitHub App." }, 404);
+  if (error?.status === 403 && error?.rateLimitRemaining === "0") {
+    return json({ error: "GitHub rate limit reached. Please retry after the reset time." }, 429);
+  }
+  if (error?.status === 401) return json({ error: "GitHub App authorization expired. Check the App installation." }, 502);
+  return json({ error: error?.message || "The request could not be completed." }, error?.status >= 400 && error.status < 500 ? error.status : 502);
+}
+
+async function cleanup(db) {
+  const now = Math.floor(Date.now() / 1000);
+  await db.batch([
+    db.prepare("DELETE FROM oauth_states WHERE expires_at < ?").bind(now),
+    db.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(now),
+    db.prepare("DELETE FROM rate_limits WHERE window_start < ?").bind(now - 2 * 86400),
+    db.prepare("DELETE FROM audit_events WHERE created_at < ?").bind(now - 90 * 86400),
+    db.prepare(
+      "UPDATE tasks SET status = 'failed', error = 'The queued task expired or was interrupted. Retry it from task history.', updated_at = ? " +
+      "WHERE status IN ('queued', 'planning', 'editing', 'committing') AND updated_at < ?"
+    ).bind(now, now - 2 * 3600)
+  ]);
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/health" && request.method === "GET") {
+      return json({ ok: true, service: "jesustyson-coding-agent-api" });
+    }
+    if (url.pathname === "/auth/github" && request.method === "GET") return startGithubLogin(request, env);
+    if (url.pathname === "/auth/callback" && request.method === "GET") return finishGithubLogin(request, env);
+    if (url.pathname === "/auth/logout" && request.method === "POST") {
+      if (!isAllowedOrigin(request, env)) return json({ error: "Request origin is not allowed." }, 403);
+      const session = await requireSession(request, env);
+      return withCors(await logout(session.ok ? session : null, env), request, env);
+    }
+    if (url.pathname.startsWith("/api/")) {
+      if (request.method === "OPTIONS") {
+        if (!isAllowedOrigin(request, env)) return json({ error: "Request origin is not allowed." }, 403);
+        return new Response(null, { status: 204, headers: corsHeaders(request, env) });
+      }
+      if (!isAllowedOrigin(request, env)) return json({ error: "Request origin is not allowed." }, 403);
+
+      const auth = await requireSession(request, env);
+      if (!auth.ok) return withCors(json({ error: "Sign in with the authorized GitHub account first." }, 401), request, env);
+      const limited = await consumeRateLimit(env.DB, auth.sessionHash, 90, 3600);
+      if (!limited) return withCors(json({ error: "Request limit reached. Please try again later." }, 429), request, env);
+
+      if (url.pathname === "/api/me" && request.method === "GET") {
+        return withCors(json({ signedIn: true, githubLogin: auth.login }), request, env);
+      }
+      if (url.pathname === "/api/repositories" && request.method === "GET") {
+        try {
+          const token = await getInstallationToken(env);
+          const repositories = await listInstalledRepositories(env, token);
+          return withCors(json({ repositories }), request, env);
+        } catch (error) { return withCors(errorResponse(error), request, env); }
+      }
+      if (url.pathname === "/api/repositories/inspect" && request.method === "POST") {
+        if (request.headers.get("Origin") !== env.APP_ORIGIN) {
+          return withCors(json({ error: "A same-origin request is required." }, 403), request, env);
+        }
+        const body = await readJson(request, 2_000);
+        if (!body.ok) return withCors(json({ error: body.error }, body.status), request, env);
+        const parsed = parseRepositoryUrl(body.value.repositoryUrl);
+        if (!parsed.ok) return withCors(json({ error: parsed.error }, 400), request, env);
+        try {
+          const token = await getInstallationToken(env);
+          const result = await inspectRepository(env, token, parsed.fullName);
+          await recordAudit(env.DB, auth.userId, "repository.inspect", parsed.fullName);
+          return withCors(json(result), request, env);
+        } catch (error) { return withCors(errorResponse(error), request, env); }
+      }
+      if (url.pathname === "/api/tasks" && request.method === "GET") {
+        try { return withCors(json({ tasks: await listTasks(env, auth.userId) }), request, env); }
+        catch (error) { return withCors(errorResponse(error), request, env); }
+      }
+      if (url.pathname === "/api/tasks" && request.method === "POST") {
+        if (request.headers.get("Origin") !== env.APP_ORIGIN) {
+          return withCors(json({ error: "A same-origin request is required." }, 403), request, env);
+        }
+        const body = await readJson(request, 8_000);
+        if (!body.ok) return withCors(json({ error: body.error }, body.status), request, env);
+        const parsed = parseRepositoryUrl(body.value.repositoryUrl);
+        if (!parsed.ok) return withCors(json({ error: parsed.error }, 400), request, env);
+        try {
+          const task = await createTask(env, auth.userId, parsed.fullName, body.value.prompt);
+          await recordAudit(env.DB, auth.userId, "task.created", parsed.fullName);
+          return withCors(json(task, 202), request, env);
+        } catch (error) { return withCors(errorResponse(error), request, env); }
+      }
+      const taskMatch = url.pathname.match(/^\/api\/tasks\/([0-9a-f-]{36})(?:\/(implement|retry|cancel|approve-commit))?$/i);
+      if (taskMatch && taskMatch[2] && request.method === "POST") {
+        if (request.headers.get("Origin") !== env.APP_ORIGIN) {
+          return withCors(json({ error: "A same-origin request is required." }, 403), request, env);
+        }
+        const taskId = taskMatch[1];
+        if (taskMatch[2] === "approve-commit") {
+          const body = await readJson(request, 2_000);
+          if (!body.ok) return withCors(json({ error: body.error }, body.status), request, env);
+          const result = await approveAndCommitTask(env, taskId, auth.userId, body.value);
+          return withCors(json(result.ok ? result : { error: result.error }, result.status || 200), request, env);
+        }
+        if (taskMatch[2] === "implement") {
+          const result = await startImplementation(env, taskId, auth.userId);
+          return withCors(json(result.ok ? result : { error: result.error }, result.status || 200), request, env);
+        }
+        const operation = taskMatch[2] === "retry" ? retryTask : cancelTask;
+        const result = await operation(env, taskId, auth.userId);
+        return withCors(json(result.ok ? result : { error: result.error }, result.status || 200), request, env);
+      }
+      if (taskMatch && !taskMatch[2] && request.method === "GET") {
+        const task = await getTask(env, taskMatch[1], auth.userId);
+        return withCors(task ? json(task) : json({ error: "Task not found." }, 404), request, env);
+      }
+      return withCors(json({ error: "Not found." }, 404), request, env);
+    }
+    if (request.method === "GET" && env.ASSETS) return env.ASSETS.fetch(request);
+    return json({ error: "Not found." }, 404);
+  },
+
+  async queue(batch, env) {
+    for (const message of batch.messages) {
+      const taskId = message.body?.taskId;
+      try {
+        await processQueuedTask(message.body, env);
+        message.ack();
+      } catch (error) {
+        const row = typeof taskId === "string"
+          ? await env.DB.prepare("SELECT status FROM tasks WHERE task_id = ?").bind(taskId).first()
+          : null;
+        if (row?.status === "cancelled") {
+          message.ack();
+        } else if (Number(message.attempts || 1) >= 3) {
+          await failTask(env, taskId, error);
+          message.ack();
+        } else {
+          message.retry({ delaySeconds: 30 });
+        }
+      }
+    }
+  },
+
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(cleanup(env.DB));
+  }
+};

@@ -1,0 +1,33 @@
+name = "jesustyson-coding-agent-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+APP_ORIGIN = "https://YOUR-WORKER.workers.dev"
+AI_PROVIDER = "workers-ai"
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jesustyson-coding-agent"
+database_id = "SET_AFTER_CREATING_D1"
+
+[[queues.producers]]
+binding = "TASK_QUEUE"
+queue = "jesustyson-agent-tasks"
+
+[[queues.consumers]]
+queue = "jesustyson-agent-tasks"
+max_batch_size = 1
+max_retries = 2
+dead_letter_queue = "jesustyson-agent-tasks-dead-letter"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[triggers]
+crons = ["0 3 * * *"]

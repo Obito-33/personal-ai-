@@ -1,0 +1,64 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JESUSTYSON AI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app">
+
+  <aside class="sidebar">
+    <h2>⚡ JESUSTYSON</h2>
+    <button onclick="newChat()">+ New Chat</button>
+    <h3>AI TOOLS</h3>
+    <button onclick="showTool('Study Assistant')">📚 Study Assistant</button>
+    <button onclick="showTool('PDF Assistant')">📄 PDF Assistant</button>
+    <button onclick="showTool('Image Generator')">🎨 Image Generator</button>
+    <button onclick="showTool('Voice Assistant')">🎙️ Voice Assistant</button>
+    <div class="sidebar-bottom">PERSONAL AI v1.0</div>
+  </aside>
+
+  <section class="main">
+    <header>
+      <div>
+        <h2>JESUSTYSON AI</h2>
+        <small><span class="online"></span> Personal AI Assistant</small>
+      </div>
+      <select id="language">
+        <option value="en-US">English</option>
+        <option value="ta-IN">தமிழ்</option>
+      </select>
+    </header>
+
+    <div id="chat">
+      <div class="welcome">
+        <div class="logo">⚡</div>
+        <h1>Welcome to JESUSTYSON AI</h1>
+        <p>Your personal AI. Ask anything, anytime.</p>
+        <div class="suggestions">
+          <button onclick="quickAsk('Help me study')">📚 Help me study</button>
+          <button onclick="quickAsk('Explain artificial intelligence')">🧠 Explain AI</button>
+          <button onclick="quickAsk('Speak with me in Tamil')">🎙️ Tamil Chat</button>
+          <button onclick="quickAsk('Give me a creative idea')">💡 Creative ideas</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-box">
+        <button title="Voice input" onclick="startVoice()">🎙️</button>
+        <input id="userInput" placeholder="Message JESUSTYSON AI..." autocomplete="off">
+        <button class="send" onclick="sendMessage()">➤</button>
+      </div>
+      <p>JESUSTYSON AI can make mistakes. Verify important information.</p>
+    </div>
+  </section>
+</div>
+
+<script src="script.js?v=20261129-2"></script>
+</body>
+</html>

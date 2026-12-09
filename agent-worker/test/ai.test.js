@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { assertAIConfigured, complete, DEFAULT_MODEL, normalizeModelMessage } from "../src/ai.js";
+
+test("normalizes an assistant tool call without executing it", () => {
+  const normalized = normalizeModelMessage({
+    choices: [{ message: { content: "", tool_calls: [{ id: "call-1", function: { name: "read_repository_file" } }] } }]
+  });
+  assert.equal(normalized.content, "");
+  assert.equal(normalized.toolCalls[0].id, "call-1");
+});
+
+test("Workers AI defaults to the reviewed free-tier model", async () => {
+  let selectedModel = "";
+  const env = {
+    AI: { run: async (model, options) => {
+      selectedModel = model;
+      assert.equal(options.store, false);
+      return { choices: [{ message: { content: "Plan", tool_calls: [] } }] };
+    } }
+  };
+  assert.equal(assertAIConfigured(env), "workers-ai");
+  const result = await complete(env, [{ role: "user", content: "Inspect" }]);
+  assert.equal(selectedModel, DEFAULT_MODEL);
+  assert.equal(result.content, "Plan");
+});
+
+test("metered provider and non-allowlisted models require explicit opt-in", () => {
+  assert.throws(() => assertAIConfigured({}), /AI binding/);
+  assert.throws(() => assertAIConfigured({
+    AI: {}, MODEL_NAME: "paid-model"
+  }), /free-model allowlist/);
+  assert.throws(() => assertAIConfigured({
+    AI_PROVIDER: "openai-compatible", MODEL_API_BASE_URL: "https://provider.example/v1",
+    MODEL_API_KEY: "secret-is-test-only", MODEL_NAME: "model"
+  }), /metered model providers are disabled/i);
+});

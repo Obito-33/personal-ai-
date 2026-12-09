@@ -1,1 +1,21 @@
-# personal-ai-
+# JESUSTYSON AI CODER
+
+A private, single-user coding workspace for the GitHub account Obito-33. The coding agent runs as a separate service from the existing JESUSTYSON AI chat Worker.
+
+## Current implementation status
+
+The coding workspace and a separate Cloudflare Worker are implemented. The backend verifies GitHub OAuth identity, enforces the Obito-33 allowlist, stores hashed sessions and task history in D1, uses installation-scoped GitHub App access, inspects repository trees, and queues model-generated plans. The model can read a bounded number of text files from the selected main-branch snapshot. After the user asks to prepare edits, it can create or replace up to 20 bounded text files in that task's persistent D1 workspace. The browser shows each original and proposed file side by side. These remain pending until the owner reviews the files and explicitly approves a commit to main.
+
+This is still not a complete coding agent. It can record explicit approval, create a GitHub commit on the existing main branch, and verify the commit, but it does not run tests/builds or generate a line-level unified diff. It cannot delete or rename files. There is no isolated code runner or deployment integration. The UI makes these limits explicit and never claims that pending edits were tested or applied.
+
+The existing worker.js remains the old chat backend and has not been replaced. The new code is in agent-worker/.
+
+## Setup and review
+
+- Setup, secrets, D1 migrations, Queue creation, and local validation: agent-worker/README.md
+- API, security boundaries, free-plan limits, and remaining phases: docs/CODING_AGENT_ARCHITECTURE.md
+- Source copy origin and commit: SOURCE_SNAPSHOT.md
+
+Serve the Worker and static workspace from one HTTPS origin. Set APP_ORIGIN to that exact origin. Keep OAuth secrets, model keys, and the GitHub App private key in Cloudflare Worker secrets. Do not put credentials in coding-config.js.
+
+The default model uses Cloudflare Workers AI and is guarded against unknown or metered model selection. External metered providers require an explicit opt-in. This source has not been deployed, and the coding agent has not yet committed or pushed task-generated changes to a selected project repository.

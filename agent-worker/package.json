@@ -1,0 +1,9 @@
+{
+  "name": "jesustyson-coding-agent-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/index.js && node --check src/commits.js && node --check src/tasks.js && node --check src/auth.js && node --check src/github.js && node --check src/ai.js && node --check src/security.js"
+  }
+}
