@@ -75,7 +75,7 @@ export default {
         } catch (error) { return withCors(errorResponse(error), request, env); }
       }
       if (url.pathname === "/api/repositories/inspect" && request.method === "POST") {
-        if (request.headers.get("Origin") !== env.APP_ORIGIN) {
+        if (request.headers.get("Origin") !== new URL(env.FRONTEND_URL).origin) {
           return withCors(json({ error: "A same-origin request is required." }, 403), request, env);
         }
         const body = await readJson(request, 2_000);
@@ -94,7 +94,7 @@ export default {
         catch (error) { return withCors(errorResponse(error), request, env); }
       }
       if (url.pathname === "/api/tasks" && request.method === "POST") {
-        if (request.headers.get("Origin") !== env.APP_ORIGIN) {
+        if (request.headers.get("Origin") !== new URL(env.FRONTEND_URL).origin) {
           return withCors(json({ error: "A same-origin request is required." }, 403), request, env);
         }
         const body = await readJson(request, 8_000);
@@ -109,7 +109,7 @@ export default {
       }
       const taskMatch = url.pathname.match(/^\/api\/tasks\/([0-9a-f-]{36})(?:\/(implement|retry|cancel|approve-commit))?$/i);
       if (taskMatch && taskMatch[2] && request.method === "POST") {
-        if (request.headers.get("Origin") !== env.APP_ORIGIN) {
+        if (request.headers.get("Origin") !== new URL(env.FRONTEND_URL).origin) {
           return withCors(json({ error: "A same-origin request is required." }, 403), request, env);
         }
         const taskId = taskMatch[1];
