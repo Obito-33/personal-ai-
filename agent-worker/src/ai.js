@@ -14,23 +14,23 @@ function configError(message, status = 503) {
 export function normalizeModelMessage(result) {
   const choice = result?.choices?.[0];
   const message = choice?.message;
-  if (!message || typeof message !== "object") {
-    throw new Error("The model returned an unreadable response.");
-  }
-  const rawContent = message.content;
+  const rawContent = message?.content;
   const content = typeof rawContent === "string"
     ? rawContent
     : Array.isArray(rawContent)
       ? rawContent.map(part => typeof part === "string" ? part :
-          (typeof part?.text === "string" ? part.text : "")).join("\\n")
+          (typeof part?.text === "string" ? part.text : "")).join("\n")
       : typeof result?.response === "string"
         ? result.response
         : "";
-  const toolCalls = Array.isArray(message.tool_calls)
+  const toolCalls = Array.isArray(message?.tool_calls)
     ? message.tool_calls
     : Array.isArray(choice?.tool_calls)
       ? choice.tool_calls
       : [];
+  if (!message && !content && !toolCalls.length) {
+    throw new Error("The model returned an unreadable response (no assistant message or response text).");
+  }
   return { content, toolCalls, finishReason: choice?.finish_reason || null };
 }
 
@@ -63,9 +63,10 @@ export async function complete(env, messages, tools = []) {
   const provider = assertAIConfigured(env);
   const options = {
     messages,
-    max_completion_tokens: 1400,
+    max_completion_tokens: 2400,
     temperature: 0.2,
     store: false,
+    ...(provider === "workers-ai" ? { chat_template_kwargs: { enable_thinking: false } } : {}),
     ...(tools.length ? { tools, tool_choice: "auto", parallel_tool_calls: false } : {})
   };
   if (provider === "workers-ai") {
