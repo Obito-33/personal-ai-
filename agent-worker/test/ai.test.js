@@ -10,12 +10,14 @@ test("normalizes an assistant tool call without executing it", () => {
   assert.equal(normalized.toolCalls[0].id, "call-1");
 });
 
-test("Workers AI defaults to the reviewed free-tier model", async () => {
+test("Workers AI defaults to the reviewed model and disables unnecessary reasoning", async () => {
   let selectedModel = "";
   const env = {
     AI: { run: async (model, options) => {
       selectedModel = model;
       assert.equal(options.store, false);
+      assert.equal(options.chat_template_kwargs.enable_thinking, false);
+      assert.equal(options.max_completion_tokens, 2400);
       return { choices: [{ message: { content: "Plan", tool_calls: [] } }] };
     } }
   };
@@ -42,14 +44,11 @@ test("normalizes text-block content returned by chat models", () => {
       content: [{ type: "text", text: "Repository overview" }, { type: "text", text: "Potential issues" }]
     } }]
   });
-  assert.equal(normalized.content, "Repository overview\\nPotential issues");
+  assert.equal(normalized.content, "Repository overview\nPotential issues");
   assert.equal(normalized.finishReason, "stop");
 });
 
-test("normalizes legacy response text when message content is absent", () => {
-  const normalized = normalizeModelMessage({
-    response: "Repository analysis",
-    choices: [{ message: { content: null } }]
-  });
+test("normalizes legacy response text when the choices array is absent", () => {
+  const normalized = normalizeModelMessage({ response: "Repository analysis" });
   assert.equal(normalized.content, "Repository analysis");
 });
