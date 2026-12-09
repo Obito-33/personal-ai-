@@ -21,7 +21,6 @@ export function isAllowedOrigin(request, env) {
   const origin = request.headers.get("Origin");
   if (origin && origin !== allowed) return false;
   if (request.method !== "GET" && origin !== allowed) return false;
-  if (request.headers.get("Sec-Fetch-Site") === "cross-site") return false;
   return true;
 }
 
