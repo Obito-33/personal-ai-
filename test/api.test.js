@@ -33,3 +33,17 @@ test("sign-in reports missing configuration instead of pretending to connect", a
   assert.equal(response.status, 503);
   assert.match((await response.json()).error, /not configured/i);
 });
+
+
+test("API accepts preflight from the GitHub Pages origin", async () => {
+  const response = await worker.fetch(new Request("https://agent.example/api/me", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://obito-33.github.io",
+      "Access-Control-Request-Method": "GET"
+    }
+  }), { FRONTEND_URL: "https://obito-33.github.io/personal-ai-" });
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://obito-33.github.io");
+  assert.equal(response.headers.get("Access-Control-Allow-Credentials"), "true");
+});
