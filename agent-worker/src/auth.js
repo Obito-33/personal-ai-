@@ -26,7 +26,8 @@ async function githubUser(accessToken) {
 }
 
 export async function startGithubLogin(request, env) {
-  if (!env.GITHUB_OAUTH_CLIENT_ID || !env.GITHUB_OAUTH_CLIENT_SECRET) {
+  const clientId = String(env.GITHUB_OAUTH_CLIENT_ID || "").trim();
+  if (!clientId || !String(env.GITHUB_OAUTH_CLIENT_SECRET || "").trim()) {
     return json({ error: "GitHub sign-in is not configured yet." }, 503);
   }
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
@@ -40,7 +41,7 @@ export async function startGithubLogin(request, env) {
     .bind(stateHash, expiresAt).run();
   const callback = new URL("/auth/callback", request.url).toString();
   const url = new URL("https://github.com/login/oauth/authorize");
-  url.searchParams.set("client_id", env.GITHUB_OAUTH_CLIENT_ID);
+  url.searchParams.set("client_id", clientId);
   url.searchParams.set("redirect_uri", callback);
   url.searchParams.set("scope", "read:user");
   url.searchParams.set("state", state);
@@ -83,8 +84,8 @@ export async function finishGithubLogin(request, env) {
     method: "POST",
     headers: { "Accept": "application/json", "Content-Type": "application/json" },
     body: JSON.stringify({
-      client_id: env.GITHUB_OAUTH_CLIENT_ID,
-      client_secret: env.GITHUB_OAUTH_CLIENT_SECRET,
+      client_id: String(env.GITHUB_OAUTH_CLIENT_ID || "").trim(),
+      client_secret: String(env.GITHUB_OAUTH_CLIENT_SECRET || "").trim(),
       code,
       redirect_uri: callbackUrl
     })
