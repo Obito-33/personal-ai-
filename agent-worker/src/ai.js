@@ -12,13 +12,26 @@ function configError(message, status = 503) {
 }
 
 export function normalizeModelMessage(result) {
-  const message = result?.choices?.[0]?.message;
-  if (!message || typeof message !== "object") throw new Error("The model returned an unreadable response.");
-  const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
-  return {
-    content: typeof message.content === "string" ? message.content : "",
-    toolCalls
-  };
+  const choice = result?.choices?.[0];
+  const message = choice?.message;
+  if (!message || typeof message !== "object") {
+    throw new Error("The model returned an unreadable response.");
+  }
+  const rawContent = message.content;
+  const content = typeof rawContent === "string"
+    ? rawContent
+    : Array.isArray(rawContent)
+      ? rawContent.map(part => typeof part === "string" ? part :
+          (typeof part?.text === "string" ? part.text : "")).join("\\n")
+      : typeof result?.response === "string"
+        ? result.response
+        : "";
+  const toolCalls = Array.isArray(message.tool_calls)
+    ? message.tool_calls
+    : Array.isArray(choice?.tool_calls)
+      ? choice.tool_calls
+      : [];
+  return { content, toolCalls, finishReason: choice?.finish_reason || null };
 }
 
 export function assertAIConfigured(env) {
