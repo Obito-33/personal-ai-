@@ -3,7 +3,7 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 
 [vars]
-APP_ORIGIN = "https://YOUR-WORKER.workers.dev"
+FRONTEND_URL = "https://obito-33.github.io/personal-ai-"
 AI_PROVIDER = "workers-ai"
 
 [ai]
@@ -12,7 +12,7 @@ binding = "AI"
 [[d1_databases]]
 binding = "DB"
 database_name = "jesustyson-coding-agent"
-database_id = "SET_AFTER_CREATING_D1"
+database_id = "16122523-df0e-45b4-8e1f-a89fcbe791e1"
 
 [[queues.producers]]
 binding = "TASK_QUEUE"
