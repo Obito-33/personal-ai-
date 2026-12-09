@@ -16,8 +16,8 @@ export function json(data, status = 200, extraHeaders = {}) {
 }
 
 export function isAllowedOrigin(request, env) {
-  const allowed = env.APP_ORIGIN;
-  if (!allowed) return false;
+  let allowed;
+  try { allowed = new URL(env.FRONTEND_URL).origin; } catch { return false; }
   const origin = request.headers.get("Origin");
   if (origin && origin !== allowed) return false;
   if (request.method !== "GET" && origin !== allowed) return false;
@@ -27,7 +27,9 @@ export function isAllowedOrigin(request, env) {
 
 export function corsHeaders(request, env) {
   const origin = request.headers.get("Origin");
-  if (!origin || origin !== env.APP_ORIGIN) return {};
+  let allowed;
+  try { allowed = new URL(env.FRONTEND_URL).origin; } catch { return {}; }
+  if (!origin || origin !== allowed) return {};
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Credentials": "true",
