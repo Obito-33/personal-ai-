@@ -38,7 +38,7 @@ export async function startGithubLogin(request, env) {
   const expiresAt = Math.floor(Date.now() / 1000) + STATE_SECONDS;
   await env.DB.prepare("INSERT INTO oauth_states (state_hash, expires_at) VALUES (?, ?)")
     .bind(stateHash, expiresAt).run();
-  const callback = new URL("/auth/callback", env.APP_ORIGIN).toString();
+  const callback = new URL("/auth/callback", request.url).toString();
   const url = new URL("https://github.com/login/oauth/authorize");
   url.searchParams.set("client_id", env.GITHUB_OAUTH_CLIENT_ID);
   url.searchParams.set("redirect_uri", callback);
@@ -58,13 +58,15 @@ export async function startGithubLogin(request, env) {
 
 export async function finishGithubLogin(request, env) {
   const incoming = new URL(request.url);
+  const callbackUrl = new URL("/auth/callback", incoming.origin).toString();
+  const frontendBase = env.FRONTEND_URL.endsWith("/") ? env.FRONTEND_URL : env.FRONTEND_URL + "/";
   const state = incoming.searchParams.get("state");
   const cookieState = getCookie(request, "jesustyson_oauth_state");
   const code = incoming.searchParams.get("code");
   const fail = () => new Response(null, {
     status: 302,
     headers: {
-      "Location": new URL("/coding.html?auth=failed", env.APP_ORIGIN).toString(),
+      "Location": new URL("coding.html?auth=failed", frontendBase).toString(),
       "Set-Cookie": "jesustyson_oauth_state=; Path=/auth/callback; Max-Age=0; HttpOnly; Secure; SameSite=Lax",
       "Cache-Control": "no-store"
     }
@@ -84,7 +86,7 @@ export async function finishGithubLogin(request, env) {
       client_id: env.GITHUB_OAUTH_CLIENT_ID,
       client_secret: env.GITHUB_OAUTH_CLIENT_SECRET,
       code,
-      redirect_uri: new URL("/auth/callback", env.APP_ORIGIN).toString()
+      redirect_uri: callbackUrl
     })
   });
   const token = await tokenResponse.json().catch(() => ({}));
@@ -105,7 +107,7 @@ export async function finishGithubLogin(request, env) {
   ).bind(sessionHash, String(user.id), user.login, now + SESSION_SECONDS, now).run();
   await recordAudit(env.DB, user.id, "auth.login");
   const headers = new Headers({
-    "Location": new URL("/coding.html?auth=connected", env.APP_ORIGIN).toString(),
+    "Location": new URL("coding.html?auth=connected", frontendBase).toString(),
     "Cache-Control": "no-store"
   });
   headers.append("Set-Cookie", cookie(session, SESSION_SECONDS));
