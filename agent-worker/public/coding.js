@@ -186,9 +186,11 @@
         for (const [label, value] of [["Before", change.original_content], ["After", change.updated_content]]) {
           const column = document.createElement("section");
           const heading = document.createElement("h4");
-          heading.textContent = label + " · large file";
+          heading.textContent = label + (change.operation === "delete" && label === "After" ? " · deleted" : " · large file");
           const code = document.createElement("pre");
-          code.textContent = value == null ? "(new file)" : value;
+          code.textContent = value == null
+            ? (change.operation === "delete" ? "(file will be deleted)" : "(new file)")
+            : value;
           column.append(heading, code);
           comparison.append(column);
         }
