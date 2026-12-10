@@ -21,8 +21,10 @@ test("approved commit updates only main from its pinned SHA and verifies changed
   const approvals = [];
   const approvalSql = [];
   const events = [];
+  const databaseCalls = [];
   const db = {
     prepare(sql) {
+      databaseCalls.push(sql);
       return {
         values: [],
         bind(...values) { this.values = values; return this; },
@@ -91,6 +93,9 @@ test("approved commit updates only main from its pinned SHA and verifies changed
 
   assert.equal(task.status, "completed");
   assert.equal(task.commit_sha, "commit-new");
+  assert.ok(databaseCalls.findIndex(sql => sql.startsWith("UPDATE tasks SET status = 'committing'")) <
+    databaseCalls.findIndex(sql => sql.startsWith("SELECT path, operation, original_mode, original_content, updated_content")),
+    "the task must be locked before the exact pending changes are read");
   assert.equal(approvals.length, 1);
   assert.equal(approvals[0][3], task.repository + ":main");
   assert.match(approvalSql[0], /'commit_push'/);
