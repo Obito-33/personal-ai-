@@ -14,10 +14,10 @@ test("approved commit updates only main from its pinned SHA and verifies changed
     task_id: "22222222-2222-4222-8222-222222222222", user_id: "174921454",
     repository: "Obito-33/personal-ai-", base_branch: "main", base_sha: "base-sha", status: "review"
   };
-  const changes = [{
-    path: "src/new.js", operation: "create", original_mode: null,
-    updated_content: "export const answer = 42;"
-  }];
+  const changes = [
+    { path: "src/new.js", operation: "create", original_mode: null, updated_content: "export const answer = 42;" },
+    { path: "src/old.js", operation: "delete", original_mode: "100644", original_sha: "old-blob", original_content: "export const oldValue = true;" }
+  ];
   const approvals = [];
   const approvalSql = [];
   const events = [];
@@ -59,11 +59,17 @@ test("approved commit updates only main from its pinned SHA and verifies changed
     if (url.pathname.endsWith("/git/trees/main")) return Response.json({ tree: [] });
     if (url.pathname.endsWith("/git/commits/base-sha")) return Response.json({ tree: { sha: "base-tree" } });
     if (url.pathname.endsWith("/git/blobs") && method === "POST") return Response.json({ sha: "blob-new" });
-    if (url.pathname.endsWith("/git/trees") && method === "POST") return Response.json({ sha: "tree-new" });
+    if (url.pathname.endsWith("/git/trees") && method === "POST") {
+      assert.equal(JSON.parse(init.body).tree.find(file => file.path === "src/old.js")?.sha, null);
+      return Response.json({ sha: "tree-new" });
+    }
     if (url.pathname.endsWith("/git/commits") && method === "POST") return Response.json({ sha: "commit-new" });
     if (url.pathname.endsWith("/git/refs/heads/main") && method === "PATCH") return Response.json({ object: { sha: "commit-new" } });
     if (url.pathname.endsWith("/commits/commit-new")) return Response.json({
-      sha: "commit-new", parents: [{ sha: task.base_sha }], files: [{ filename: "src/new.js", sha: "blob-new" }]
+      sha: "commit-new", parents: [{ sha: task.base_sha }], files: [
+        { filename: "src/new.js", sha: "blob-new", status: "added" },
+        { filename: "src/old.js", sha: null, status: "removed" }
+      ]
     });
     throw new Error("Unexpected GitHub request: " + method + " " + url.pathname);
   };
@@ -74,7 +80,7 @@ test("approved commit updates only main from its pinned SHA and verifies changed
     });
     assert.deepEqual(result, {
       ok: true, status: "completed", repository: task.repository, branch: "main",
-      commitSha: "commit-new", files: ["src/new.js"]
+      commitSha: "commit-new", files: ["src/new.js", "src/old.js"]
     });
   } finally {
     globalThis.fetch = originalFetch;
