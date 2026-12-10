@@ -138,20 +138,22 @@ async function planTask(env, task) {
       return plan;
     }
     messages.push({ role: "assistant", content: response.content || "", tool_calls: response.toolCalls });
-    for (const call of response.toolCalls.slice(0, 3)) {
+    for (const [callIndex, call] of response.toolCalls.entries()) {
       const name = call.function?.name || call.name;
       let args = call.function?.arguments ?? call.arguments ?? {};
       if (typeof args === "string") {
         try { args = JSON.parse(args); } catch { args = {}; }
       }
       let result;
-      if (name === "read_repository_file" && args && typeof args.path === "string") {
+      if (callIndex >= 3) {
+        result = { ok: false, error: "Only three file-read tool calls are allowed per model round. Continue with the files already read." };
+      } else if (name === "read_repository_file" && args && typeof args.path === "string") {
         try { result = await readTool(env, token, task, args.path, totals); }
         catch (error) { result = { ok: false, error: error?.status === 404 ? "File not found at this commit." : "GitHub could not read this file." }; }
       } else {
         result = { ok: false, error: "This tool is unavailable. Only repository file reads are allowed in this step." };
       }
-      const toolMessage = { role: "tool", content: JSON.stringify(result), name: "read_repository_file" };
+      const toolMessage = { role: "tool", content: JSON.stringify(result), name: typeof name === "string" ? name : "read_repository_file" };
       if (call.id) toolMessage.tool_call_id = call.id;
       messages.push(toolMessage);
     }
@@ -400,14 +402,16 @@ async function implementTask(env, task) {
       return { summary: summary || "Pending file changes were created. Review each before any GitHub write." };
     }
     messages.push({ role: "assistant", content: response.content || "", tool_calls: response.toolCalls });
-    for (const call of response.toolCalls.slice(0, 3)) {
+    for (const [callIndex, call] of response.toolCalls.entries()) {
       const name = call.function?.name || call.name;
       let args = call.function?.arguments ?? call.arguments ?? {};
       if (typeof args === "string") {
         try { args = JSON.parse(args); } catch { args = {}; }
       }
       let result;
-      if (name === "read_repository_file" && typeof args?.path === "string") {
+      if (callIndex >= 3) {
+        result = { ok: false, error: "Only three file tool calls are allowed per model round. Continue in the next round." };
+      } else if (name === "read_repository_file" && typeof args?.path === "string") {
         try { result = await readTool(env, token, task, args.path, totals); }
         catch (error) { result = { ok: false, error: error?.status === 404 ? "File not found at this commit." : "GitHub could not read this file." }; }
       } else if (name === "write_repository_file" && typeof args?.path === "string") {
