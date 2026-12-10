@@ -225,3 +225,32 @@ test("cancel reports a conflict when the task changes before its atomic update",
   assert.equal(result.status, 409);
   assert.equal(events, 0);
 });
+
+
+test("pending file edit is rejected if commit locks the task after the initial read", async () => {
+  const calls = [];
+  const task = { task_id: "66666666-6666-4666-8666-666666666666", status: "review" };
+  const DB = {
+    prepare(sql) {
+      return {
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          if (sql.startsWith("SELECT task_id, status FROM tasks")) return task;
+          if (sql.startsWith("SELECT operation FROM task_changes")) return { operation: "update" };
+          if (sql.includes("SUM(updated_bytes)")) return { bytes: 0 };
+          return null;
+        },
+        async run() {
+          calls.push(sql);
+          if (sql.startsWith("UPDATE task_changes")) return { meta: { changes: 0 } };
+          return { meta: { changes: 1 } };
+        }
+      };
+    }
+  };
+  const result = await updateTaskChange({ DB }, task.task_id, "owner", "src/app.js", "late edit");
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 409);
+  assert.equal(calls.some(sql => sql.startsWith("INSERT INTO task_events")), false);
+});
