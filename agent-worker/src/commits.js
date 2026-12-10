@@ -83,18 +83,6 @@ export async function approveAndCommitTask(env, taskId, userId, approval) {
   if (approval.expectedSha !== task.base_sha) {
     return { ok: false, status: 409, error: "The reviewed base commit changed. Reload the task before approving." };
   }
-  const changesResult = await env.DB.prepare(
-    "SELECT path, operation, original_mode, original_content, updated_content FROM task_changes WHERE task_id = ? ORDER BY path"
-  ).bind(taskId).all();
-  const changes = changesResult.results || [];
-  if (!changes.length) return { ok: false, status: 409, error: "There are no pending file changes to commit." };
-  for (const change of changes) {
-    if (!["create", "update", "delete"].includes(change.operation) || !parseRepositoryPath(change.path) ||
-        (change.operation === "delete" ? typeof change.original_content !== "string" : typeof change.updated_content !== "string")) {
-      return { ok: false, status: 409, error: "This task contains a change that cannot be committed safely." };
-    }
-  }
-
   const token = await getInstallationToken(env);
   const current = await inspectRepository(env, token, task.repository);
   if (current.repository.defaultBranch !== "main" || current.repository.headSha !== task.base_sha) {
@@ -107,6 +95,21 @@ export async function approveAndCommitTask(env, taskId, userId, approval) {
     "UPDATE tasks SET status = 'committing', error = NULL, updated_at = ? WHERE task_id = ? AND user_id = ? AND status = 'review'"
   ).bind(now, taskId, userId).run();
   if (!locked.meta?.changes) return { ok: false, status: 409, error: "This task is already being committed or its status changed." };
+  const changesResult = await env.DB.prepare(
+    "SELECT path, operation, original_mode, original_content, updated_content FROM task_changes WHERE task_id = ? ORDER BY path"
+  ).bind(taskId).all();
+  const changes = changesResult.results || [];
+  if (!changes.length) {
+    await env.DB.prepare("UPDATE tasks SET status = 'review' WHERE task_id = ? AND status = 'committing'").bind(taskId).run();
+    return { ok: false, status: 409, error: "There are no pending file changes to commit." };
+  }
+  for (const change of changes) {
+    if (!["create", "update", "delete"].includes(change.operation) || !parseRepositoryPath(change.path) ||
+        (change.operation === "delete" ? typeof change.original_content !== "string" : typeof change.updated_content !== "string")) {
+      await env.DB.prepare("UPDATE tasks SET status = 'review' WHERE task_id = ? AND status = 'committing'").bind(taskId).run();
+      return { ok: false, status: 409, error: "This task contains a change that cannot be committed safely." };
+    }
+  }
   try {
     await env.DB.prepare(
       "INSERT INTO approvals (approval_id, task_id, user_id, action, resource, base_sha, commit_message, decision, created_at) " +
