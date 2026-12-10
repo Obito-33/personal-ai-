@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { processQueuedTask } from "../src/tasks.js";
+import { processQueuedTask, updateTaskChange } from "../src/tasks.js";
 
 function pem(bytes) {
   let binary = "";
@@ -121,3 +121,57 @@ test("queued implementation stores proposed file changes without GitHub writes",
   assert.equal(urls.some(path => path.includes("/git/data/") || path.includes("/git/refs")), false);
 }
 );
+
+
+test("owner can revise a pending file while task is in review", async () => {
+  const calls = [];
+  const task = { task_id: "44444444-4444-4444-8444-444444444444", status: "review" };
+  const DB = {
+    prepare(sql) {
+      return {
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          if (sql.startsWith("SELECT task_id, status FROM tasks")) return task;
+          if (sql.startsWith("SELECT operation FROM task_changes")) return { operation: "update" };
+          if (sql.includes("SUM(updated_bytes)")) return { bytes: 100 };
+          return null;
+        },
+        async run() { calls.push({ sql, values: this.values }); return { meta: { changes: 1 } }; }
+      };
+    }
+  };
+  const content = "export const revised = true;\n";
+  const result = await updateTaskChange({ DB }, task.task_id, "owner-1", "src/app.js", content);
+  assert.equal(result.ok, true);
+  assert.equal(result.path, "src/app.js");
+  const update = calls.find(call => call.sql.startsWith("UPDATE task_changes"));
+  assert.equal(update.values[0], content);
+  assert.equal(update.values[3], task.task_id);
+  assert.ok(calls.some(call => call.sql.startsWith("INSERT INTO task_events")));
+});
+
+test("owner cannot revise deleted files or tasks outside review", async () => {
+  const task = { task_id: "55555555-5555-4555-8555-555555555555", status: "review" };
+  let operation = "delete";
+  const DB = {
+    prepare(sql) {
+      return {
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          if (sql.startsWith("SELECT task_id, status FROM tasks")) return task;
+          if (sql.startsWith("SELECT operation FROM task_changes")) return { operation };
+          return { bytes: 0 };
+        },
+        async run() { return { meta: { changes: 1 } }; }
+      };
+    }
+  };
+  const deleted = await updateTaskChange({ DB }, task.task_id, "owner-1", "src/app.js", "restore");
+  assert.equal(deleted.status, 409);
+  task.status = "completed";
+  operation = "update";
+  const completed = await updateTaskChange({ DB }, task.task_id, "owner-1", "src/app.js", "edit");
+  assert.equal(completed.status, 409);
+});
