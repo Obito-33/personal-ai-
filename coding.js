@@ -197,6 +197,47 @@
         }
       }
       item.append(summary, comparison);
+      if (data.status === "review" && change.operation !== "delete") {
+        const editorWrap = document.createElement("section");
+        editorWrap.className = "change-editor-wrap";
+        const editorLabel = document.createElement("label");
+        editorLabel.textContent = "Revise this pending file";
+        const editor = document.createElement("textarea");
+        editor.className = "change-editor";
+        editor.rows = 9;
+        editor.maxLength = 100000;
+        editor.spellcheck = false;
+        editor.value = change.updated_content || "";
+        const save = document.createElement("button");
+        save.type = "button";
+        save.className = "secondary";
+        save.textContent = "Save revision";
+        const feedback = document.createElement("span");
+        feedback.className = "change-editor-feedback";
+        save.addEventListener("click", async () => {
+          save.disabled = true;
+          feedback.textContent = "Saving…";
+          try {
+            await request("/api/tasks/" + encodeURIComponent(currentTaskId) + "/changes", {
+              method: "PATCH",
+              body: JSON.stringify({ path: change.path, content: editor.value })
+            });
+            feedback.textContent = "Saved. Updated diff is shown above.";
+            await showTaskById(currentTaskId);
+          } catch (error) {
+            feedback.textContent = error.message;
+          } finally {
+            save.disabled = false;
+          }
+        });
+        editorWrap.append(editorLabel, editor, save, feedback);
+        item.append(editorWrap);
+      } else if (data.status === "review" && change.operation === "delete") {
+        const note = document.createElement("p");
+        note.className = "change-editor-feedback";
+        note.textContent = "This deletion is pending approval. Ask the agent to restore the file if you want to keep it.";
+        item.append(note);
+      }
       changeList.append(item);
     }
     changesPanel.hidden = changes.length === 0;
