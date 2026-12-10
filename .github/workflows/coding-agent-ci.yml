@@ -36,5 +36,5 @@ jobs:
       - name: Run unit tests
         run: npm test
       - name: Run repository-level checks
-        working-directory: ..
+        working-directory: .
         run: node --test test/api.test.js
