@@ -465,9 +465,14 @@ export async function updateTaskChange(env, taskId, userId, path, content) {
     return { ok: false, status: 413, error: "The task reached its 400 KB total change-size limit." };
   }
   const now = Math.floor(Date.now() / 1000);
-  await env.DB.prepare(
-    "UPDATE task_changes SET updated_content = ?, updated_bytes = ?, updated_at = ? WHERE task_id = ? AND path = ?"
-  ).bind(content, bytes.byteLength, now, taskId, safePath).run();
+  const updated = await env.DB.prepare(
+    "UPDATE task_changes SET updated_content = ?, updated_bytes = ?, updated_at = ? " +
+    "WHERE task_id = ? AND path = ? AND EXISTS (" +
+    "SELECT 1 FROM tasks WHERE task_id = ? AND user_id = ? AND status = 'review')"
+  ).bind(content, bytes.byteLength, now, taskId, safePath, taskId, userId).run();
+  if (!updated.meta?.changes) {
+    return { ok: false, status: 409, error: "The task is no longer in review. Reload before editing." };
+  }
   await taskEvent(env.DB, taskId, "change.revised", safePath);
   return { ok: true, path: safePath, bytes: bytes.byteLength };
 }
