@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { processQueuedTask, updateTaskChange } from "../src/tasks.js";
+import { cancelTask, processQueuedTask, retryTask, updateTaskChange } from "../src/tasks.js";
 
 function pem(bytes) {
   let binary = "";
@@ -174,4 +174,54 @@ test("owner cannot revise deleted files or tasks outside review", async () => {
   operation = "update";
   const completed = await updateTaskChange({ DB }, task.task_id, "owner-1", "src/app.js", "edit");
   assert.equal(completed.status, 409);
+});
+
+
+test("retry does not enqueue a task when its failed status was concurrently changed", async () => {
+  let queued = 0;
+  const DB = {
+    prepare(sql) {
+      return {
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          if (sql.startsWith("SELECT task_id, status, phase")) return { task_id: "retry-id", status: "failed", phase: "plan" };
+          return null;
+        },
+        async run() {
+          if (sql.startsWith("UPDATE tasks SET status = 'queued'")) return { meta: { changes: 0 } };
+          throw new Error("Unexpected database write: " + sql);
+        }
+      };
+    }
+  };
+  const result = await retryTask({ DB, AI: { run() {} }, TASK_QUEUE: { send: async () => { queued++; } } }, "retry-id", "owner");
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 409);
+  assert.equal(queued, 0);
+});
+
+test("cancel reports a conflict when the task changes before its atomic update", async () => {
+  let events = 0;
+  const DB = {
+    prepare(sql) {
+      return {
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          if (sql.startsWith("SELECT task_id, status FROM tasks")) return { task_id: "cancel-id", status: "editing" };
+          return null;
+        },
+        async run() {
+          if (sql.startsWith("UPDATE tasks SET status = 'cancelled'")) return { meta: { changes: 0 } };
+          if (sql.startsWith("INSERT INTO task_events")) events++;
+          return { meta: { changes: 1 } };
+        }
+      };
+    }
+  };
+  const result = await cancelTask({ DB }, "cancel-id", "owner");
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 409);
+  assert.equal(events, 0);
 });
