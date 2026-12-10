@@ -114,9 +114,33 @@ export function parseRepositoryPath(value) {
 export async function readJson(request, maxBytes = 10_000) {
   const length = Number(request.headers.get("Content-Length") || 0);
   if (length > maxBytes) return { ok: false, status: 413, error: "Request body is too large." };
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).byteLength > maxBytes) {
-    return { ok: false, status: 413, error: "Request body is too large." };
+  let raw = "";
+  if (request.body) {
+    const reader = request.body.getReader();
+    const chunks = [];
+    let totalBytes = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > maxBytes) {
+          await reader.cancel();
+          return { ok: false, status: 413, error: "Request body is too large." };
+        }
+        chunks.push(value);
+      }
+    } catch {
+      return { ok: false, status: 400, error: "Request body could not be read." };
+    }
+    const bytes = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    try { raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+    catch { return { ok: false, status: 400, error: "Request body must be valid UTF-8 JSON." }; }
   }
   try {
     const value = JSON.parse(raw);
