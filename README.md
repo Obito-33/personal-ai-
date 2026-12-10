@@ -13,6 +13,7 @@ The existing worker.js remains the old chat backend and has not been replaced. T
 ## Setup and review
 
 - Setup, secrets, D1 migrations, Queue creation, and local validation: agent-worker/README.md
+- Guarded Cloudflare deployment workflow: .github/workflows/deploy-coding-agent.yml (requires Cloudflare repository secrets).
 - API, security boundaries, free-plan limits, and remaining phases: docs/CODING_AGENT_ARCHITECTURE.md
 - Source copy origin and commit: SOURCE_SNAPSHOT.md
 
