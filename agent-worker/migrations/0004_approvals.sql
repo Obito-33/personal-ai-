@@ -1,5 +1,3 @@
-ALTER TABLE tasks ADD COLUMN commit_sha TEXT;
-
 CREATE TABLE IF NOT EXISTS approvals (
   approval_id TEXT PRIMARY KEY,
   task_id TEXT NOT NULL,
