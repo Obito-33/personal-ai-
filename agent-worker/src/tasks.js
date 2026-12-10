@@ -425,6 +425,47 @@ async function implementTask(env, task) {
   throw new Error("The model reached the file-edit tool-call limit before returning a final summary.");
 }
 
+
+export async function updateTaskChange(env, taskId, userId, path, content) {
+  const task = await env.DB.prepare(
+    "SELECT task_id, status FROM tasks WHERE task_id = ? AND user_id = ?"
+  ).bind(taskId, userId).first();
+  if (!task) return { ok: false, status: 404, error: "Task not found." };
+  if (task.status !== "review") {
+    return { ok: false, status: 409, error: "Only pending changes in review can be edited." };
+  }
+  const safePath = parseRepositoryPath(path);
+  if (!safePath || safePath.split("/").some(part => part === ".git")) {
+    return { ok: false, status: 400, error: "The repository path is invalid." };
+  }
+  if (typeof content !== "string") {
+    return { ok: false, status: 400, error: "File content must be text." };
+  }
+  const bytes = new TextEncoder().encode(content);
+  if (bytes.byteLength > MAX_UPDATED_FILE_BYTES) {
+    return { ok: false, status: 413, error: "The edited file exceeds the 100 KB limit." };
+  }
+  const existing = await env.DB.prepare(
+    "SELECT operation FROM task_changes WHERE task_id = ? AND path = ?"
+  ).bind(taskId, safePath).first();
+  if (!existing) return { ok: false, status: 404, error: "This file is not part of the pending changes." };
+  if (existing.operation === "delete") {
+    return { ok: false, status: 409, error: "A deleted file cannot be edited. Ask the agent to restore it first." };
+  }
+  const totals = await env.DB.prepare(
+    "SELECT COALESCE(SUM(updated_bytes), 0) AS bytes FROM task_changes WHERE task_id = ? AND path <> ?"
+  ).bind(taskId, safePath).first();
+  if (Number(totals?.bytes || 0) + bytes.byteLength > MAX_CHANGE_BYTES_TOTAL) {
+    return { ok: false, status: 413, error: "The task reached its 400 KB total change-size limit." };
+  }
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare(
+    "UPDATE task_changes SET updated_content = ?, updated_bytes = ?, updated_at = ? WHERE task_id = ? AND path = ?"
+  ).bind(content, bytes.byteLength, now, taskId, safePath).run();
+  await taskEvent(env.DB, taskId, "change.revised", safePath);
+  return { ok: true, path: safePath, bytes: bytes.byteLength };
+}
+
 export async function processQueuedTask(message, env) {
   const taskId = message?.taskId;
   if (typeof taskId !== "string") return;
