@@ -55,6 +55,7 @@ jobs:
           command: d1 migrations apply jesustyson-coding-agent --remote
 
       - name: Deploy Worker
+        id: deploy
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -62,3 +63,11 @@ jobs:
           workingDirectory: agent-worker
           wranglerVersion: "4"
           command: deploy
+
+      - name: Verify deployed API health
+        env:
+          WORKER_URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          test -n "$WORKER_URL" || { echo "::error::Wrangler did not return a deployment URL."; exit 1; }
+          response="$(curl --fail --silent --show-error --retry 5 --retry-delay 3 "$WORKER_URL/health")"
+          echo "$response" | grep -F '"service":"jesustyson-coding-agent-api"'
