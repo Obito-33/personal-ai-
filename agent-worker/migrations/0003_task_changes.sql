@@ -1,5 +1,3 @@
-ALTER TABLE tasks ADD COLUMN phase TEXT NOT NULL DEFAULT 'plan';
-
 CREATE TABLE IF NOT EXISTS task_changes (
   task_id TEXT NOT NULL,
   path TEXT NOT NULL,
