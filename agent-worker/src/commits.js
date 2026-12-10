@@ -84,7 +84,7 @@ export async function approveAndCommitTask(env, taskId, userId, approval) {
     return { ok: false, status: 409, error: "The reviewed base commit changed. Reload the task before approving." };
   }
   const changesResult = await env.DB.prepare(
-    "SELECT path, operation, original_mode, updated_content FROM task_changes WHERE task_id = ? ORDER BY path"
+    "SELECT path, operation, original_mode, original_content, updated_content FROM task_changes WHERE task_id = ? ORDER BY path"
   ).bind(taskId).all();
   const changes = changesResult.results || [];
   if (!changes.length) return { ok: false, status: 409, error: "There are no pending file changes to commit." };
