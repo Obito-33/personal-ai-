@@ -12,7 +12,13 @@ test("normalizes an assistant tool call without executing it", () => {
 
 test("Workers AI defaults to the reviewed model and disables unnecessary reasoning", async () => {
   let selectedModel = "";
+  let budgetReservation = 0;
   const env = {
+    WORKERS_AI_FREE_PLAN_CONFIRMED: "true",
+    DB: { prepare: () => ({ bind: (...values) => ({ run: async () => {
+      budgetReservation = values[2];
+      return { meta: { changes: 1 } };
+    } }) }) },
     AI: { run: async (model, options) => {
       selectedModel = model;
       assert.equal(options.store, false);
@@ -24,18 +30,58 @@ test("Workers AI defaults to the reviewed model and disables unnecessary reasoni
   assert.equal(assertAIConfigured(env), "workers-ai");
   const result = await complete(env, [{ role: "user", content: "Inspect" }]);
   assert.equal(selectedModel, DEFAULT_MODEL);
+  assert.ok(budgetReservation > 0);
+  assert.ok(budgetReservation < 7_000);
   assert.equal(result.content, "Plan");
+});
+
+test("Workers AI fails closed without D1 daily-budget protection", async () => {
+  let modelCalled = false;
+  await assert.rejects(complete({
+    WORKERS_AI_FREE_PLAN_CONFIRMED: "true",
+    AI: { run: async () => { modelCalled = true; return {}; } }
+  }, [{ role: "user", content: "Inspect" }]), /D1 is required to track the daily free AI limit/i);
+  assert.equal(modelCalled, false);
+});
+
+test("Workers AI blocks requests that cannot fit inside the no-charge daily budget", async () => {
+  let modelCalled = false;
+  await assert.rejects(complete({
+    WORKERS_AI_FREE_PLAN_CONFIRMED: "true",
+    DB: { prepare: () => ({ bind: () => ({ run: async () => ({ meta: { changes: 1 } }) }) }) },
+    AI: { run: async () => { modelCalled = true; return {}; } }
+  }, [{ role: "user", content: "x".repeat(1_000_000) }]), /exceeds the daily free AI budget/i);
+  assert.equal(modelCalled, false);
+});
+
+test("Workers AI blocks inference when the atomic daily budget reservation is exhausted", async () => {
+  let modelCalled = false;
+  await assert.rejects(complete({
+    WORKERS_AI_FREE_PLAN_CONFIRMED: "true",
+    DB: { prepare: () => ({ bind: () => ({ run: async () => ({ meta: { changes: 0 } }) }) }) },
+    AI: { run: async () => { modelCalled = true; return {}; } }
+  }, [{ role: "user", content: "Inspect" }]), /daily free AI budget is reserved or exhausted/i);
+  assert.equal(modelCalled, false);
 });
 
 test("metered provider and non-allowlisted models require explicit opt-in", () => {
   assert.throws(() => assertAIConfigured({}), /AI binding/);
   assert.throws(() => assertAIConfigured({
-    AI: {}, MODEL_NAME: "paid-model"
+    AI: {}, WORKERS_AI_FREE_PLAN_CONFIRMED: "true", MODEL_NAME: "paid-model"
   }), /free-model allowlist/);
   assert.throws(() => assertAIConfigured({
     AI_PROVIDER: "openai-compatible", MODEL_API_BASE_URL: "https://provider.example/v1",
     MODEL_API_KEY: "secret-is-test-only", MODEL_NAME: "model"
   }), /metered model providers are disabled/i);
+});
+
+test("Workers AI refuses to run until the account owner confirms the Free plan", async () => {
+  let modelCalled = false;
+  await assert.rejects(complete({
+    DB: { prepare: () => ({ bind: () => ({ run: async () => ({ meta: { changes: 1 } }) }) }) },
+    AI: { run: async () => { modelCalled = true; return {}; } }
+  }, [{ role: "user", content: "Inspect" }]), /confirms this Worker uses the Cloudflare Workers Free plan/i);
+  assert.equal(modelCalled, false);
 });
 
 test("normalizes text-block content returned by chat models", () => {

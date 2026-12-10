@@ -66,6 +66,8 @@
 
   function setConnected(login) {
     signedIn = true;
+    document.getElementById("profileName").textContent = login;
+    document.getElementById("profileState").textContent = "Signed in · GitHub App access";
     connectionTitle.textContent = "Connected as " + login;
     connectionCopy.textContent = "Repository access is limited to repositories selected in the GitHub App installation.";
     connect.hidden = true;
@@ -419,8 +421,10 @@
       repoDetails.hidden = true;
       taskResult.hidden = true;
       document.getElementById("repository-options").replaceChildren();
-      connectionTitle.textContent = "Connect GitHub";
-      connectionCopy.textContent = "Sign in with the authorized account. Repository access comes from the GitHub App installation.";
+      connectionTitle.textContent = "Sign in with GitHub";
+      connectionCopy.textContent = "Repository access comes from the GitHub App installed on selected repositories.";
+      document.getElementById("profileName").textContent = "Guest";
+      document.getElementById("profileState").textContent = "Sign in to code repositories";
       connectionStatus.textContent = "Disconnected.";
       repoStatus.textContent = "Connect GitHub to inspect a repository.";
       taskHistory.textContent = "Sign in to see saved tasks.";

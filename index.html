@@ -1,93 +1,60 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090d18">
-  <meta name="description" content="A private AI coding workspace for inspecting and improving your GitHub repositories.">
-  <title>JESUSTYSON AI — Coding Workspace</title>
-  <link rel="stylesheet" href="coding.css">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#212121">
+  <meta name="description" content="JESUSTYSON AI — private AI coding assistant">
+  <title>JESUSTYSON AI</title>
+  <link rel="stylesheet" href="coding.css"><link rel="stylesheet" href="chat-ui.css">
 </head>
-<body>
-  <main class="shell">
-    <header class="topbar">
-      <a class="brand" href="index.html"><span class="brand-mark">J</span><span>JESUSTYSON <b>AI</b><small>CODING WORKSPACE</small></span></a>
-      <div class="top-actions"><span class="access"><i></i> Private workspace</span><a class="back" href="index.html">← Main assistant</a></div>
-    </header>
-    <section class="intro">
-      <p class="eyebrow">YOUR AI SOFTWARE ENGINEER</p>
-      <h1>Build anything.<br><em>Ship with confidence.</em></h1>
-      <p class="sub">Connect GitHub, paste a repository URL, and let the agent inspect the project and prepare a file-specific plan.</p>
-    </section>
-    <section class="workspace">
-      <div class="panel task-panel">
-        <div class="panel-heading"><div><span class="step">01</span><h2>Choose a repository</h2></div><span class="muted">GitHub App access</span></div>
-        <label for="repository-url">GitHub repository URL</label>
-        <div class="repo-input-row">
-          <input id="repository-url" list="repository-options" type="url" inputmode="url" autocomplete="url" placeholder="https://github.com/owner/repository" maxlength="500" disabled>
-          <datalist id="repository-options"></datalist>
-          <button id="inspect-repository" class="primary" disabled>Inspect <span>→</span></button>
+<body class="chat-app">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-top"><a class="side-brand" href="index.html"><span class="brand-mark">J</span><span>JESUSTYSON <b>AI</b></span></a><button class="icon-btn mobile-close" id="closeSidebar" aria-label="Close sidebar">×</button></div>
+    <button class="new-chat" id="newChat"><span>＋</span> New chat</button>
+    <button class="side-link" id="searchChats">⌕ <span>Search chats</span></button><input class="chat-search" id="chatSearch" type="search" placeholder="Filter saved chats" aria-label="Filter saved chats" hidden>
+    <div class="history-label">Your chats</div><div class="chat-history" id="chatHistory"><p class="side-muted">Your recent conversations will appear here.</p></div>
+    <div class="side-bottom">
+      <button class="side-link" id="showUsage">▥ <span>Usage</span></button>
+      <button class="side-link" id="showSettings">⚙ <span>Settings</span></button>
+      <div class="profile-row"><div class="avatar">J</div><div><strong id="profileName">Guest</strong><small id="profileState">Not signed in</small></div><button class="more-btn" id="accountMenu">···</button></div>
+    </div>
+  </aside>
+  <div class="app-main">
+    <header class="app-header"><button class="icon-btn mobile-menu" id="openSidebar" aria-label="Open sidebar">☰</button><div class="model-wrap"><button class="model-select" id="modelSelect" aria-expanded="false" aria-controls="modelMenu"><span id="modelName">Gemma 4</span> <span class="model-free">FREE PLAN</span>⌄</button><div class="model-menu" id="modelMenu" hidden><strong>Active model</strong><div class="model-option active"><span id="modelMenuName">Gemma 4</span><small id="modelMenuProvider">Cloudflare Workers AI</small></div><p id="modelStatus">Checking backend configuration…</p></div></div><div class="header-right"><span class="provider-label"><i></i> <span id="providerName">Cloudflare Workers AI</span><small id="providerStatus">Checking…</small></span><button class="connect-top" id="topGithub">Sign in with GitHub</button></div></header>
+    <main class="chat-main">
+      <section class="welcome" id="welcome"><div class="welcome-mark">J</div><h1>What can I help you build?</h1><p>Your coding partner for repositories, debugging and software projects.</p>
+        <div class="suggestions"><button data-prompt="Inspect my GitHub repository and explain its architecture.">⌘ <span>Understand a codebase</span></button><button data-prompt="Find and fix bugs in my project.">⌁ <span>Fix bugs</span></button><button data-prompt="Build a responsive website with a polished UI.">✳ <span>Build an application</span></button><button data-prompt="Review my code for security and performance issues.">⌕ <span>Review code</span></button></div>
+      </section>
+      <section class="messages" id="messages" aria-live="polite"></section>
+      <div class="composer-area"><div class="repo-bar"><label for="chatRepo">GitHub repository</label><input id="chatRepo" placeholder="https://github.com/owner/repository"><button id="connectGithubInline">Sign in with GitHub</button></div>
+        <form class="composer" id="chatForm"><textarea id="chatInput" rows="1" placeholder="Message JESUSTYSON AI" maxlength="5000"></textarea><div class="composer-tools"><button class="attach-btn" id="attachFiles" type="button">＋ Attach files</button><input id="filePicker" type="file" multiple hidden><span class="composer-hint">AI coding assistant · Tanglish supported</span><button class="send-btn" id="sendMessage" type="submit" aria-label="Send message">↑</button></div></form>
+        <p class="disclaimer">JESUSTYSON AI can make mistakes. Review code changes before approving commits.</p>
+      </div>
+    </main>
+    <section class="modal" id="usageModal" hidden><div class="modal-card"><button class="modal-close" data-close="usageModal">×</button><h2>Usage</h2><p>Configured model: <span data-active-model>Gemma 4</span></p><p data-usage-summary>Conversation and message counts are stored on this device.</p><p class="muted">Provider token usage is not exposed by the current backend.</p></div></section>
+    <section class="modal" id="settingsModal" hidden><div class="modal-card"><button class="modal-close" data-close="settingsModal">×</button><h2>Settings</h2><h3>Account</h3><p>Sign in with the authorized Google account. The coding API must have Google OAuth credentials configured.</p><button class="google-btn" id="googleLogin">Continue with Google</button><button class="github-btn" id="githubLogin">Sign in with GitHub (fallback)</button><h3>AI model</h3><p>Configured model: <span data-active-model>Gemma 4</span></p><p id="data-ai-readiness">Checking backend configuration…</p></div></section>
+  </div>
+  <div class="legacy-workspace" id="legacyWorkspace">
+    <div class="legacy-head"><strong>Repository coding workspace</strong><button id="hideLegacy">Close ×</button></div>
+    <main class="shell">
+      <section class="workspace">
+        <div class="panel task-panel"><div class="panel-heading"><div><span class="step">01</span><h2>Choose a repository</h2></div><span class="muted">GitHub App access</span></div>
+          <label for="repository-url">GitHub repository URL</label><div class="repo-input-row"><input id="repository-url" list="repository-options" type="url" placeholder="https://github.com/owner/repository" maxlength="500" disabled><datalist id="repository-options"></datalist><button id="inspect-repository" class="primary" disabled>Inspect →</button></div>
+          <div id="repo-status" class="status">Connect GitHub to inspect a repository.</div>
+          <div id="repo-details" class="repo-details" hidden><div class="repo-meta"><div><strong id="repo-name"></strong><span id="repo-branch"></span></div><span id="repo-visibility" class="badge"></span></div><div class="file-heading"><strong>Repository files</strong><span id="file-count"></span></div><ul id="file-list" class="file-list"></ul><p id="tree-note" class="muted"></p></div>
         </div>
-        <div id="repo-status" class="status" role="status" aria-live="polite">Connect GitHub to inspect a repository.</div>
-        <div id="repo-details" class="repo-details" hidden>
-          <div class="repo-meta"><div><strong id="repo-name"></strong><span id="repo-branch"></span></div><span id="repo-visibility" class="badge"></span></div>
-          <div class="file-heading"><strong>Repository files</strong><span id="file-count"></span></div>
-          <ul id="file-list" class="file-list" aria-label="Repository file structure"></ul>
-          <p id="tree-note" class="muted tree-note"></p>
+        <aside class="panel connect-panel"><div class="panel-heading"><div><span class="step">02</span><h2>Secure connection</h2></div></div><div class="github-icon">⌘</div><h3 id="connection-title">Sign in with GitHub</h3><p id="connection-copy">Repository access comes from the GitHub App installed on selected repositories.</p><button id="connect-github" class="secondary">Sign in with GitHub</button><button id="disconnect-github" class="text-button" hidden>Disconnect</button><small>Authorized account: <b>Obito-33</b></small><div id="connection-status" class="connection-status">Checking backend configuration…</div></aside>
+      </section>
+      <section class="task-section panel"><div class="panel-heading"><div><span class="step">03</span><h2>Describe the change</h2></div><span class="muted">English · தமிழ் · Tanglish</span></div>
+        <label for="task">What should JESUSTYSON AI build or fix?</label><textarea id="task" rows="4" maxlength="5000" placeholder="Describe the coding task…" disabled></textarea><div class="task-footer"><span id="task-count">0 / 5000</span><button id="start-task" class="primary" disabled>Create plan</button></div>
+        <p class="muted task-note">Planning is read-only. Review proposed changes before approving a commit.</p>
+        <div id="task-result" class="task-result" hidden><div class="task-result-heading"><div><strong id="task-result-status"></strong><span id="task-result-repo"></span></div><span id="task-result-id" class="badge"></span></div><p id="task-result-error" class="task-error" hidden></p><pre id="task-plan" class="task-plan" hidden></pre><div id="task-controls" class="task-controls"></div>
+          <section id="commit-panel" class="commit-panel" hidden><h3>Approve and push to main</h3><p class="muted">Review changes before committing.</p><label for="commit-message">Commit message</label><input id="commit-message" type="text" maxlength="100"><button id="approve-commit" class="primary">Review and approve commit</button></section>
+          <section id="task-changes" class="task-changes" hidden><div class="file-heading"><strong>Pending file changes</strong><span id="change-count"></span></div><p class="muted">These edits have not changed GitHub.</p><div id="change-list" class="change-list"></div></section>
         </div>
-      </div>
-      <aside class="panel connect-panel">
-        <div class="panel-heading"><div><span class="step">02</span><h2>Secure connection</h2></div></div>
-        <div class="github-icon" aria-hidden="true">⌘</div>
-        <h3 id="connection-title">Connect GitHub</h3>
-        <p id="connection-copy">Sign in with the authorized account. Repository access comes from the GitHub App installation.</p>
-        <button id="connect-github" class="secondary">Connect GitHub</button>
-        <button id="disconnect-github" class="text-button" hidden>Disconnect</button>
-        <small class="muted">Authorized account: <b>Obito-33</b></small>
-        <div id="connection-status" class="connection-status" role="status" aria-live="polite">Checking backend configuration…</div>
-      </aside>
-    </section>
-    <section class="task-section panel">
-      <div class="panel-heading"><div><span class="step">03</span><h2>Describe the change</h2></div><span class="muted">English · தமிழ் · Tanglish</span></div>
-      <label for="task">What should JESUSTYSON AI build or fix?</label>
-      <textarea id="task" rows="4" maxlength="5000" placeholder="Example: Find why the mobile navigation is broken, fix it, and explain the changes…" disabled></textarea>
-      <div class="task-footer"><span id="task-count">0 / 5000</span><button id="start-task" class="primary" disabled>Create plan</button></div>
-      <p class="muted task-note">Planning is read-only. After reviewing the plan, you can ask the agent to prepare file changes in this task workspace. Nothing is written to GitHub.</p>
-      <div id="task-result" class="task-result" hidden>
-        <div class="task-result-heading"><div><strong id="task-result-status"></strong><span id="task-result-repo"></span></div><span id="task-result-id" class="badge"></span></div>
-        <p id="task-result-error" class="task-error" hidden></p>
-        <pre id="task-plan" class="task-plan" hidden></pre>
-        <div id="task-controls" class="task-controls"></div>
-        <section id="commit-panel" class="commit-panel" hidden aria-label="Commit approval">
-          <h3>Approve and push to main</h3>
-          <p class="muted">Review the file contents above. This action will create a GitHub commit directly on main.</p>
-          <label for="commit-message">Commit message</label>
-          <input id="commit-message" type="text" maxlength="100" autocomplete="off">
-          <button id="approve-commit" class="primary">Review and approve commit</button>
-        </section>
-        <section id="task-changes" class="task-changes" aria-label="Pending file changes" hidden>
-          <div class="file-heading"><strong>Pending file changes</strong><span id="change-count"></span></div>
-          <p class="muted">These edits are saved with this task for review. They have not changed GitHub.</p>
-          <div id="change-list" class="change-list"></div>
-        </section>
-      </div>
-      <div class="history">
-        <div class="file-heading"><strong>Recent tasks</strong><button id="refresh-tasks" class="text-button">Refresh</button></div>
-        <div id="task-history" class="task-history"><p class="muted">Sign in to see saved tasks.</p></div>
-      </div>
-    </section>
-    <section class="workflow">
-      <p class="eyebrow">SAFE BY DESIGN</p>
-      <div class="workflow-grid">
-        <article><span>01</span><h3>Inspect</h3><p>Read repository metadata and file structure through the GitHub App.</p></article>
-        <article><span>02</span><h3>Plan</h3><p>Review a model-generated plan based on selected repository files.</p></article>
-        <article><span>03</span><h3>Prepare edits</h3><p>Review the proposed before-and-after contents in the task workspace. No GitHub write happens here.</p></article>
-        <article><span>04</span><h3>Approve</h3><p>Review the affected files and commit message, then explicitly approve the push to main.</p></article>
-      </div>
-    </section>
-    <footer>JESUSTYSON AI · Private coding workspace</footer>
-  </main>
-  <script src="coding-config.js"></script>
-  <script src="coding.js"></script>
-</body>
-</html>
+        <div class="history"><div class="file-heading"><strong>Recent tasks</strong><button id="refresh-tasks" class="text-button">Refresh</button></div><div id="task-history" class="task-history"><p class="muted">Sign in to see saved tasks.</p></div></div>
+      </section>
+    </main>
+  </div>
+  <script src="coding-config.js"></script><script src="coding.js"></script><script src="chat-ui.js"></script>
+</body></html>

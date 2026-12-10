@@ -9,6 +9,16 @@ test("coding workspace contains every element used by its client script", async 
   for (const id of new Set(ids)) assert.match(html, new RegExp('id="' + id + '"'), id);
 });
 
+test("GitHub Pages root and coding page use the same complete workspace", async () => {
+  const root = await readFile(new URL("../../index.html", import.meta.url));
+  const coding = await readFile(new URL("../../coding.html", import.meta.url));
+  const html = coding.toString("utf8");
+  const script = await readFile(new URL("../public/chat-ui.js", import.meta.url), "utf8");
+  const ids = [...script.matchAll(/\$\("([A-Za-z][A-Za-z0-9_-]+)"\)/g)].map(match => match[1]);
+  for (const id of new Set(ids)) assert.match(html, new RegExp('id="' + id + '"'), id);
+  assert.deepEqual(root, coding);
+});
+
 test("deployed Worker assets match the reviewed coding workspace files", async () => {
   for (const name of ["coding.html", "coding.css", "coding.js", "coding-config.js"]) {
     const source = await readFile(new URL("../../" + name, import.meta.url));

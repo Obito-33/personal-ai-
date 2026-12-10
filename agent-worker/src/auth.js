@@ -57,6 +57,113 @@ export async function startGithubLogin(request, env) {
   });
 }
 
+export async function startGoogleLogin(request, env) {
+  const clientId = String(env.GOOGLE_OAUTH_CLIENT_ID || "").trim();
+  if (!clientId || !String(env.GOOGLE_OAUTH_CLIENT_SECRET || "").trim() ||
+      !String(env.AUTHORIZED_GOOGLE_EMAIL || "").trim()) {
+    return json({ error: "Google sign-in is not configured. Set the OAuth client credentials and authorized Google email." }, 503);
+  }
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (!await consumeRateLimit(env.DB, "google-oauth:" + await sha256(ip), 10, 3600)) {
+    return json({ error: "Sign-in limit reached. Try again later." }, 429);
+  }
+  const state = randomToken(32);
+  const stateHash = await sha256(state);
+  const expiresAt = Math.floor(Date.now() / 1000) + STATE_SECONDS;
+  await env.DB.prepare("INSERT INTO oauth_states (state_hash, expires_at) VALUES (?, ?)")
+    .bind(stateHash, expiresAt).run();
+  const callback = new URL("/auth/google/callback", request.url).toString();
+  const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  url.searchParams.set("client_id", clientId);
+  url.searchParams.set("redirect_uri", callback);
+  url.searchParams.set("response_type", "code");
+  url.searchParams.set("scope", "openid email");
+  url.searchParams.set("state", state);
+  url.searchParams.set("prompt", "select_account");
+  return new Response(null, {
+    status: 302,
+    headers: {
+      "Location": url.toString(),
+      "Cache-Control": "no-store",
+      "Set-Cookie": "jesustyson_google_state=" + state +
+        "; Path=/auth/google/callback; Max-Age=" + STATE_SECONDS +
+        "; HttpOnly; Secure; SameSite=Lax"
+    }
+  });
+}
+
+export async function finishGoogleLogin(request, env) {
+  const incoming = new URL(request.url);
+  const state = incoming.searchParams.get("state");
+  const cookieState = getCookie(request, "jesustyson_google_state");
+  const code = incoming.searchParams.get("code");
+  const frontendBase = env.FRONTEND_URL.endsWith("/") ? env.FRONTEND_URL : env.FRONTEND_URL + "/";
+  const fail = () => new Response(null, {
+    status: 302,
+    headers: {
+      "Location": new URL("coding.html?auth=failed", frontendBase).toString(),
+      "Set-Cookie": "jesustyson_google_state=; Path=/auth/google/callback; Max-Age=0; HttpOnly; Secure; SameSite=Lax",
+      "Cache-Control": "no-store"
+    }
+  });
+  if (!state || !cookieState || !constantTimeEqual(state, cookieState) || !code) return fail();
+  const stateHash = await sha256(state);
+  const stateRow = await env.DB.prepare(
+    "SELECT expires_at FROM oauth_states WHERE state_hash = ?"
+  ).bind(stateHash).first();
+  await env.DB.prepare("DELETE FROM oauth_states WHERE state_hash = ?").bind(stateHash).run();
+  if (!stateRow || Number(stateRow.expires_at) < Math.floor(Date.now() / 1000)) return fail();
+
+  const callbackUrl = new URL("/auth/google/callback", incoming.origin).toString();
+  let token;
+  let identity;
+  try {
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: String(env.GOOGLE_OAUTH_CLIENT_ID || "").trim(),
+        client_secret: String(env.GOOGLE_OAUTH_CLIENT_SECRET || "").trim(),
+        code,
+        grant_type: "authorization_code",
+        redirect_uri: callbackUrl
+      })
+    });
+    token = await tokenResponse.json().catch(() => ({}));
+    if (!tokenResponse.ok || typeof token.access_token !== "string") return fail();
+    const identityResponse = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+      headers: { Authorization: "Bearer " + token.access_token }
+    });
+    identity = await identityResponse.json().catch(() => ({}));
+    if (!identityResponse.ok) return fail();
+  } catch {
+    return fail();
+  }
+  if (identity.email_verified !== true || typeof identity.sub !== "string") return fail();
+  const allowedEmail = String(env.AUTHORIZED_GOOGLE_EMAIL || "").trim().toLowerCase();
+  const email = String(identity.email || "").trim().toLowerCase();
+  if (!allowedEmail || !constantTimeEqual(email, allowedEmail)) {
+    await recordAudit(env.DB, "google:" + identity.sub, "auth.denied", email || null);
+    return fail();
+  }
+
+  const session = randomToken(32);
+  const sessionHash = await sha256(session);
+  const now = Math.floor(Date.now() / 1000);
+  const userId = "google:" + identity.sub;
+  await env.DB.prepare(
+    "INSERT INTO sessions (session_hash, user_id, github_login, expires_at, created_at) VALUES (?, ?, ?, ?, ?)"
+  ).bind(sessionHash, userId, DEFAULT_OWNER, now + SESSION_SECONDS, now).run();
+  await recordAudit(env.DB, userId, "auth.login", "google");
+  const headers = new Headers({
+    "Location": new URL("coding.html?auth=connected", frontendBase).toString(),
+    "Cache-Control": "no-store"
+  });
+  headers.append("Set-Cookie", cookie(session, SESSION_SECONDS));
+  headers.append("Set-Cookie", "jesustyson_google_state=; Path=/auth/google/callback; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
+  return new Response(null, { status: 302, headers });
+}
+
 export async function finishGithubLogin(request, env) {
   const incoming = new URL(request.url);
   const callbackUrl = new URL("/auth/callback", incoming.origin).toString();

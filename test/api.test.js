@@ -8,7 +8,11 @@ test("health route responds without credentials", async () => {
   });
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
-    ok: true, service: "jesustyson-coding-agent-api"
+    ok: true,
+    service: "jesustyson-coding-agent-api",
+    provider: "workers-ai",
+    model: "@cf/google/gemma-4-26b-a4b-it",
+    aiReady: false
   });
 });
 

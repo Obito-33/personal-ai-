@@ -1,9 +1,13 @@
 export const DEFAULT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const FREE_MODELS = new Set([
   DEFAULT_MODEL,
-  "@cf/google/gemma-4-26b-a4b-it",
   "@cf/nvidia/nemotron-3-120b-a12b"
 ]);
+const FREE_MODEL_NEURONS_PER_MILLION = Object.freeze({
+  "@cf/google/gemma-4-26b-a4b-it": { input: 9_091, output: 27_273 },
+  "@cf/nvidia/nemotron-3-120b-a12b": { input: 45_455, output: 136_364 }
+});
+const FREE_DAILY_NEURON_LIMIT = 7_000;
 
 function configError(message, status = 503) {
   const error = new Error(message);
@@ -34,15 +38,51 @@ export function normalizeModelMessage(result) {
   return { content, toolCalls, finishReason: choice?.finish_reason || null };
 }
 
+async function reserveFreeModelBudget(env, model, messages, tools, maxOutputTokens) {
+  const rates = FREE_MODEL_NEURONS_PER_MILLION[model];
+  if (!rates) throw configError("This model has no reviewed free-usage budget. AI inference is blocked.");
+  if (!env.DB) throw configError("D1 is required to track the daily free AI limit. Inference is blocked.");
+  const inputBytes = new TextEncoder().encode(JSON.stringify({ messages, tools })).byteLength;
+  // Count every UTF-8 input byte as a token and reserve the full output ceiling.
+  // This deliberately overestimates typical tokenizer usage.
+  const estimatedNeurons = Math.ceil(inputBytes * rates.input / 1_000_000) +
+    Math.ceil(maxOutputTokens * rates.output / 1_000_000);
+  if (estimatedNeurons > FREE_DAILY_NEURON_LIMIT) {
+    throw configError("This request exceeds the daily free AI budget. Shorten the repository context and retry tomorrow.", 429);
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const dayStart = Math.floor(now / 86_400) * 86_400;
+  const bucket = "ai-free-neurons:" + model;
+  let reserved;
+  try {
+    reserved = await env.DB.prepare(
+      "INSERT INTO rate_limits (bucket_key, window_start, count) VALUES (?, ?, ?) " +
+      "ON CONFLICT(bucket_key, window_start) DO UPDATE SET count = count + excluded.count " +
+      "WHERE count + excluded.count <= ?"
+    ).bind(bucket, dayStart, estimatedNeurons, FREE_DAILY_NEURON_LIMIT).run();
+  } catch {
+    throw configError("D1 could not reserve the daily free AI budget. Inference is blocked to avoid untracked usage.");
+  }
+  if (!reserved.meta?.changes) {
+    throw configError("The daily free AI budget is reserved or exhausted. Try again after 00:00 UTC.", 429);
+  }
+}
+
 export function assertAIConfigured(env) {
   const provider = env.AI_PROVIDER || "workers-ai";
   if (provider === "workers-ai" && !env.AI) {
     throw configError("Workers AI is not enabled. Configure the AI binding in Wrangler.");
   }
   if (provider === "workers-ai") {
+    if (env.WORKERS_AI_FREE_PLAN_CONFIRMED !== "true") {
+      throw configError("Workers AI is disabled until the account owner confirms this Worker uses the Cloudflare Workers Free plan. This prevents unapproved paid-plan usage.");
+    }
     const model = env.MODEL_NAME || DEFAULT_MODEL;
     if (!FREE_MODELS.has(model) && env.ALLOW_METERED_AI !== "true") {
       throw configError("This model is not on the built-in free-model allowlist. Explicitly enable metered AI only after reviewing its current price.");
+    }
+    if (FREE_MODELS.has(model) && env.ALLOW_METERED_AI !== "true" && !FREE_MODEL_NEURONS_PER_MILLION[model]) {
+      throw configError("This model has no reviewed free-usage budget. AI inference is blocked.");
     }
   }
   if (provider === "openai-compatible") {
@@ -70,7 +110,11 @@ export async function complete(env, messages, tools = []) {
     ...(tools.length ? { tools, tool_choice: "auto", parallel_tool_calls: false } : {})
   };
   if (provider === "workers-ai") {
-    const result = await env.AI.run(env.MODEL_NAME || DEFAULT_MODEL, options);
+    const model = env.MODEL_NAME || DEFAULT_MODEL;
+    if (FREE_MODELS.has(model) && env.ALLOW_METERED_AI !== "true") {
+      await reserveFreeModelBudget(env, model, messages, tools, options.max_completion_tokens);
+    }
+    const result = await env.AI.run(model, options);
     return normalizeModelMessage(result);
   }
 

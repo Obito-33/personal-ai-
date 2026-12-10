@@ -4,7 +4,7 @@ A separate Cloudflare Worker API for the GitHub Pages coding workspace. The fron
 
 ## Implemented
 
-- GitHub OAuth sign-in with state validation and a seven-day HttpOnly session.
+- Google OAuth sign-in restricted to one verified email, plus GitHub OAuth fallback; both use one-time state validation and a seven-day HttpOnly session.
 - Server-side allowlist enforcement for the single authorized account, Obito-33.
 - Session hashes, OAuth state, audit events, and rate limits stored in D1.
 - GitHub App installation tokens for repository access. OAuth tokens are used only to verify account identity and are never stored.
@@ -25,7 +25,7 @@ The owner can approve a reviewed commit to main. The backend records the approva
 
 Current published Cloudflare Free limits checked 2026-12-09: Workers 100,000 requests/day, 10 ms CPU per request, and 50 subrequests per invocation; D1 5 million rows read/day, 100,000 rows written/day, and 5 GB total; Workers AI 10,000 Neurons/day; Queues 10,000 operations/day and 24-hour message retention. These are account-shared limits. When a quota is exhausted, work can stop until the next reset.
 
-The default model is @cf/zai-org/glm-4.7-flash, which Cloudflare currently lists among models available on the Free plan. Other built-in free models are allowlisted in src/ai.js. Unknown models and external metered providers are blocked unless ALLOW_METERED_AI is explicitly set to true. Review current provider prices before opting in.
+The source default is `@cf/google/gemma-4-26b-a4b-it`. Cloudflare currently lists it as available on Workers Free, with a shared 10,000-Neuron daily allocation. Source calls fail closed until `WORKERS_AI_FREE_PLAN_CONFIRMED=true` is configured after verifying that the account uses Workers Free. D1 also reserves a conservative 7,000 estimated Neurons/day for this app, leaving headroom for tokenizer-estimation error and other account usage. Unknown models and external metered providers are blocked unless `ALLOW_METERED_AI=true` is explicitly set. Do not set that flag without reviewing and approving charges. A paid Workers account or unrelated account usage can still affect billing; this application cannot inspect the account plan or usage consumed by other apps. Cloudflare documents model access and limits at https://developers.cloudflare.com/workers-ai/platform/pricing/ and https://developers.cloudflare.com/changelog/post/2026-07-28-models-require-workers-paid/.
 
 No code execution provider is selected. Cloudflare Containers have no Free plan. GitHub-hosted runners are free for public repositories, while private-repository usage depends on included account minutes and storage and can become billable. A runner must not launch until its exact cost policy and isolation controls are implemented.
 
@@ -38,22 +38,26 @@ Before enabling it, add these two repository Actions secrets:
 - `CLOUDFLARE_API_TOKEN`: a Cloudflare API token scoped to the account with permission to deploy Workers and manage the target D1 database.
 - `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID that owns the Worker and D1 database.
 
-The workflow deliberately fails before migration/deployment when either secret is missing. It does not create the GitHub OAuth App, GitHub App, Queue, or Worker secrets. Configure `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`, `GITHUB_APP_ID`, and `GITHUB_APP_PRIVATE_KEY` as Worker secrets separately. Keep `apiBaseUrl` in the public frontend config blank until the Worker has a real deployed URL; then set it to that URL in a separate frontend commit. Do not store credentials in frontend files.
+The workflow deliberately fails before migration/deployment when either secret is missing. It does not create the Google OAuth App, GitHub OAuth App, GitHub App, Queue, or Worker secrets. Configure `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `AUTHORIZED_GOOGLE_EMAIL`, `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`, `GITHUB_APP_ID`, and `GITHUB_APP_PRIVATE_KEY` as Worker secrets. `AUTHORIZED_GOOGLE_EMAIL` must be the exact Google account you control; Google sign-in is denied when it is missing or does not match. After verifying the account is on Workers Free, set `WORKERS_AI_FREE_PLAN_CONFIRMED=true` as a Wrangler variable. Keep `apiBaseUrl` pointed at the deployed Worker URL. Do not store credentials in frontend files.
 
 ## GitHub setup
 
-1. Create a GitHub OAuth App used only for identity. Callback: https://<worker-host>/auth/callback. Request read:user only.
-2. Create a GitHub App and install it only on repositories to use. Grant Metadata: read and Contents: read and write. Do not grant administration, Actions, or workflow write. The app only commits task changes after the owner explicitly approves the exact repository, main branch, message, and affected files in the workspace.
-3. Set the OAuth client ID/secret and App ID/private key with Wrangler secrets. Use the GitHub App's downloaded RSA private key PEM; it is accepted in PKCS#1 or PKCS#8 form. Never place it in public files.
-4. Create a Cloudflare D1 database and set its ID in wrangler.toml.
-5. Create the task queue with npx wrangler queues create jesustyson-agent-tasks. Wrangler creates the dead-letter queue from the consumer configuration if missing.
-6. Set FRONTEND_URL to the GitHub Pages project URL and set coding-config.js apiBaseUrl to the Worker URL. Configure the OAuth callback as https://<worker-host>/auth/callback.
-7. Apply the D1 migrations and deploy the API Worker. The frontend and API use credentialed CORS; the session cookie is Secure and SameSite=None. Some browsers may block third-party cookies, so validate sign-in in the target browser.
+1. Create a Google OAuth Web application. Add `https://<worker-host>/auth/google/callback` as an authorized redirect URI. Add the client ID and client secret to Worker secrets and set `AUTHORIZED_GOOGLE_EMAIL` to the one email allowed to sign in.
+2. Create a GitHub OAuth App for the fallback sign-in. Callback: `https://<worker-host>/auth/callback`. Request `read:user` only.
+3. Create a GitHub App and install it on repositories to use. Grant Metadata: read and Contents: read and write. Do not grant administration, Actions, or workflow write. Commits are created only after the owner approves the exact repository, main branch, message, and affected files in the workspace.
+4. Set the OAuth client credentials and GitHub App ID/private key with Wrangler secrets. Use the GitHub App's downloaded RSA private key PEM; it is accepted in PKCS#1 or PKCS#8 form. Never place it in public files.
+5. Create a Cloudflare D1 database and set its ID in wrangler.toml.
+6. Create the task queue with `npx wrangler queues create jesustyson-agent-tasks`. Wrangler creates the dead-letter queue from the consumer configuration if missing.
+7. Set FRONTEND_URL to the GitHub Pages project URL and set coding-config.js apiBaseUrl to the Worker URL. Configure both OAuth callbacks exactly as above.
+8. Apply the D1 migrations and deploy the API Worker. The frontend and API use credentialed CORS; the session cookie is Secure and SameSite=None. Some browsers may block third-party cookies, so validate sign-in in the target browser.
 
 Example setup commands:
 
 - npx wrangler secret put GITHUB_OAUTH_CLIENT_ID
 - npx wrangler secret put GITHUB_OAUTH_CLIENT_SECRET
+- npx wrangler secret put GOOGLE_OAUTH_CLIENT_ID
+- npx wrangler secret put GOOGLE_OAUTH_CLIENT_SECRET
+- npx wrangler secret put AUTHORIZED_GOOGLE_EMAIL
 - npx wrangler secret put GITHUB_APP_ID
 - npx wrangler secret put GITHUB_APP_PRIVATE_KEY
 - npx wrangler d1 migrations apply jesustyson-coding-agent --remote

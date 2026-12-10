@@ -2,8 +2,12 @@ import {
   consumeRateLimit, corsHeaders, isAllowedOrigin, json, parseRepositoryUrl, readJson
 } from "./security.js";
 import { recordAudit } from "./audit.js";
+import { DEFAULT_MODEL, assertAIConfigured } from "./ai.js";
 import { approveAndCommitTask } from "./commits.js";
-import { finishGithubLogin, logout, requireSession, startGithubLogin } from "./auth.js";
+import {
+  finishGithubLogin, finishGoogleLogin, logout, requireSession,
+  startGithubLogin, startGoogleLogin
+} from "./auth.js";
 import { getInstallationToken, inspectRepository, listInstalledRepositories } from "./github.js";
 import {
   cancelTask, createTask, failTask, getTask, listTasks, processQueuedTask,
@@ -43,10 +47,21 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/health" && request.method === "GET") {
-      return json({ ok: true, service: "jesustyson-coding-agent-api" });
+      const provider = env.AI_PROVIDER || "workers-ai";
+      let aiReady = Boolean(env.DB);
+      try { assertAIConfigured(env); } catch { aiReady = false; }
+      return withCors(json({
+        ok: true,
+        service: "jesustyson-coding-agent-api",
+        provider,
+        model: env.MODEL_NAME || DEFAULT_MODEL,
+        aiReady
+      }), request, env);
     }
     if (url.pathname === "/auth/github" && request.method === "GET") return startGithubLogin(request, env);
     if (url.pathname === "/auth/callback" && request.method === "GET") return finishGithubLogin(request, env);
+    if (url.pathname === "/auth/google" && request.method === "GET") return startGoogleLogin(request, env);
+    if (url.pathname === "/auth/google/callback" && request.method === "GET") return finishGoogleLogin(request, env);
     if (url.pathname === "/auth/logout" && request.method === "POST") {
       if (!isAllowedOrigin(request, env)) return json({ error: "Request origin is not allowed." }, 403);
       const session = await requireSession(request, env);

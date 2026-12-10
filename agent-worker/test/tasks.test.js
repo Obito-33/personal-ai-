@@ -89,6 +89,7 @@ test("queued implementation stores proposed file changes without GitHub writes",
   let modelRound = 0;
   const env = {
     DB: db,
+    WORKERS_AI_FREE_PLAN_CONFIRMED: "true",
     GITHUB_APP_ID: "7",
     GITHUB_APP_PRIVATE_KEY: privateKey,
     AI: { run: async () => {
@@ -195,7 +196,7 @@ test("retry does not enqueue a task when its failed status was concurrently chan
       };
     }
   };
-  const result = await retryTask({ DB, AI: { run() {} }, TASK_QUEUE: { send: async () => { queued++; } } }, "retry-id", "owner");
+  const result = await retryTask({ DB, AI: { run() {} }, WORKERS_AI_FREE_PLAN_CONFIRMED: "true", TASK_QUEUE: { send: async () => { queued++; } } }, "retry-id", "owner");
   assert.equal(result.ok, false);
   assert.equal(result.status, 409);
   assert.equal(queued, 0);
