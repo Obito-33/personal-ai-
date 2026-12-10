@@ -27,7 +27,10 @@ test("approved commit updates only main from its pinned SHA and verifies changed
         values: [],
         bind(...values) { this.values = values; return this; },
         async first() { return sql.startsWith("SELECT task_id") ? task : null; },
-        async all() { return { results: changes }; },
+        async all() {
+          assert.match(sql, /SELECT path, operation, original_mode, original_content, updated_content FROM task_changes/);
+          return { results: changes };
+        },
         async run() {
           if (sql.startsWith("UPDATE tasks SET status = 'committing'")) task.status = "committing";
           if (sql.startsWith("UPDATE tasks SET status = 'completed'")) {
