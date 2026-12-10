@@ -4,7 +4,7 @@
 
 The existing worker.js and main chat UI are the original personal assistant. They remain separate and unchanged.
 
-The coding workspace runs from the new agent-worker project. Cloudflare Worker assets serve the UI and API from one origin so its Secure, SameSite=Lax session cookie works without cross-site storage.
+The coding workspace frontend is served from GitHub Pages, while the API runs on a separate Cloudflare Worker origin. The browser uses credentialed CORS and a Secure, HttpOnly, SameSite=None session cookie; browsers that block third-party cookies may prevent sign-in.
 
 ## Implemented foundation
 
