@@ -118,6 +118,6 @@ test("rename proposal creates a destination and marks the source for deletion", 
   assert.equal(changes.get("src/new.js").updated_content, oldContent);
   assert.equal(changes.get("src/old.js").operation, "delete");
   assert.equal(changes.get("src/old.js").original_sha, "old-blob");
-  assert.ok(urls.includes("/contents/src/old.js"));
+  assert.ok(urls.some(path => path.endsWith("/contents/src/old.js")));
   assert.ok(events.some(event => event[2] === "review"));
 });
