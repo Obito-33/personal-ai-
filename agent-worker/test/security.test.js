@@ -37,6 +37,17 @@ test("readJson enforces size limit and object shape", async () => {
     method: "POST", body: JSON.stringify({ value: "long" })
   }), 3);
   assert.equal(tooLarge.status, 413);
+  const streamedTooLarge = await readJson(new Request("https://api.test", {
+    method: "POST",
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"value":"this exceeds the limit"}'));
+        controller.close();
+      }
+    }),
+    duplex: "half"
+  }), 8);
+  assert.equal(streamedTooLarge.status, 413);
   const array = await readJson(new Request("https://api.test", {
     method: "POST", body: "[]"
   }));
