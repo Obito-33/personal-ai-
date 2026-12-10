@@ -16,6 +16,6 @@ The existing worker.js remains the old chat backend and has not been replaced. T
 - API, security boundaries, free-plan limits, and remaining phases: docs/CODING_AGENT_ARCHITECTURE.md
 - Source copy origin and commit: SOURCE_SNAPSHOT.md
 
-Serve the Worker and static workspace from one HTTPS origin. Set APP_ORIGIN to that exact origin. Keep OAuth secrets, model keys, and the GitHub App private key in Cloudflare Worker secrets. Do not put credentials in coding-config.js.
+The GitHub Pages frontend and Cloudflare Worker API are separate origins. Set `FRONTEND_URL` in the Worker to the exact GitHub Pages origin and set `apiBaseUrl` in `agent-worker/public/coding-config.js` to the deployed Worker URL. That public URL is currently blank in the repository, so the workspace now shows a configuration warning and disables GitHub connection until the real Worker URL is entered. Keep OAuth secrets, model keys, and the GitHub App private key in Cloudflare Worker secrets. Never put credentials in `coding-config.js`.
 
 The default model uses Cloudflare Workers AI and is guarded against unknown or metered model selection. External metered providers require an explicit opt-in. This source has not been deployed, and the coding agent has not yet committed or pushed task-generated changes to a selected project repository.
