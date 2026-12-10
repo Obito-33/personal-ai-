@@ -217,19 +217,21 @@ async function saveProposedFile(env, token, task, path, content, totals) {
 }
 
 
-async function saveProposedDeletion(env, token, task, path) {
+async function saveProposedDeletion(env, token, task, path, totals) {
   await assertTaskActive(env, task.task_id);
   const safePath = parseRepositoryPath(path);
   if (!safePath || safePath.split("/").some(part => part === ".git")) {
     return { ok: false, error: "This repository path is not allowed." };
   }
   const existing = await env.DB.prepare(
-    "SELECT operation, original_sha, original_mode, original_content FROM task_changes WHERE task_id = ? AND path = ?"
+    "SELECT operation, original_sha, original_mode, original_content, updated_bytes FROM task_changes WHERE task_id = ? AND path = ?"
   ).bind(task.task_id, safePath).first();
 
   if (existing?.operation === "create") {
     await env.DB.prepare("DELETE FROM task_changes WHERE task_id = ? AND path = ?")
       .bind(task.task_id, safePath).run();
+    totals.files = Math.max(0, totals.files - 1);
+    totals.bytes = Math.max(0, totals.bytes - Number(existing.updated_bytes || 0));
     return { ok: true, path: safePath, operation: "discard_create" };
   }
   if (existing?.operation === "delete") {
@@ -265,6 +267,10 @@ async function saveProposedDeletion(env, token, task, path) {
     "operation = 'delete', original_sha = excluded.original_sha, original_mode = excluded.original_mode, " +
     "original_content = excluded.original_content, updated_content = NULL, updated_bytes = 0, updated_at = excluded.updated_at"
   ).bind(task.task_id, safePath, originalSha, originalMode, originalContent, now, now).run();
+  if (!existing) totals.files++;
+  if (existing?.operation && existing.operation !== "delete") {
+    totals.bytes = Math.max(0, totals.bytes - Number(existing.updated_bytes || 0));
+  }
   return { ok: true, path: safePath, operation: "delete" };
 }
 
@@ -311,7 +317,7 @@ async function saveProposedRename(env, token, task, fromPath, toPath, totals) {
 
   const created = await saveProposedFile(env, token, task, destination, sourceContent, totals);
   if (!created.ok) return created;
-  const removed = await saveProposedDeletion(env, token, task, source);
+  const removed = await saveProposedDeletion(env, token, task, source, totals);
   if (!removed.ok) {
     await env.DB.prepare("DELETE FROM task_changes WHERE task_id = ? AND path = ?")
       .bind(task.task_id, destination).run();
@@ -405,7 +411,7 @@ async function implementTask(env, task) {
       } else if (name === "write_repository_file" && typeof args?.path === "string") {
         result = await saveProposedFile(env, token, task, args.path, args.content, totals);
       } else if (name === "delete_repository_file" && typeof args?.path === "string") {
-        result = await saveProposedDeletion(env, token, task, args.path);
+        result = await saveProposedDeletion(env, token, task, args.path, totals);
       } else if (name === "rename_repository_file" && typeof args?.from_path === "string" && typeof args?.to_path === "string") {
         result = await saveProposedRename(env, token, task, args.from_path, args.to_path, totals);
       } else {
