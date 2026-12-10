@@ -7,7 +7,7 @@ import { finishGithubLogin, logout, requireSession, startGithubLogin } from "./a
 import { getInstallationToken, inspectRepository, listInstalledRepositories } from "./github.js";
 import {
   cancelTask, createTask, failTask, getTask, listTasks, processQueuedTask,
-  retryTask, startImplementation
+  retryTask, startImplementation, updateTaskChange
 } from "./tasks.js";
 
 function withCors(response, request, env) {
@@ -106,6 +106,16 @@ export default {
           await recordAudit(env.DB, auth.userId, "task.created", parsed.fullName);
           return withCors(json(task, 202), request, env);
         } catch (error) { return withCors(errorResponse(error), request, env); }
+      }
+      const changeMatch = url.pathname.match(/^\/api\/tasks\/([0-9a-f-]{36})\/changes$/i);
+      if (changeMatch && request.method === "PATCH") {
+        if (request.headers.get("Origin") !== new URL(env.FRONTEND_URL).origin) {
+          return withCors(json({ error: "A same-origin request is required." }, 403), request, env);
+        }
+        const body = await readJson(request, 110_000);
+        if (!body.ok) return withCors(json({ error: body.error }, body.status), request, env);
+        const result = await updateTaskChange(env, changeMatch[1], auth.userId, body.value.path, body.value.content);
+        return withCors(json(result.ok ? result : { error: result.error }, result.status || 200), request, env);
       }
       const taskMatch = url.pathname.match(/^\/api\/tasks\/([0-9a-f-]{36})(?:\/(implement|retry|cancel|approve-commit))?$/i);
       if (taskMatch && taskMatch[2] && request.method === "POST") {
