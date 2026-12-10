@@ -40,6 +40,7 @@ The coding workspace frontend is served from GitHub Pages, while the API runs on
 - POST /api/tasks/{id}/cancel
 - POST /api/tasks/{id}/implement
 - POST /api/tasks/{id}/approve-commit
+- PATCH /api/tasks/{id}/changes
 
 Task creation snapshots the selected repository's main SHA. Planning checks that main still points to the same SHA and fails safely if it changed. Tasks are isolated to their creating GitHub user ID. Repository lists are bounded to GitHub's first 100 results and inspection paths to 2,000.
 
