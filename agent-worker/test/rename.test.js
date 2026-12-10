@@ -87,7 +87,7 @@ test("rename proposal creates a destination and marks the source for deletion", 
 
   let modelRound = 0;
   const env = {
-    DB,
+    DB: db,
     GITHUB_APP_ID: "7",
     GITHUB_APP_PRIVATE_KEY: privateKey,
     AI: { run: async () => {
