@@ -33,6 +33,8 @@ Secrets are never placed in `coding-config.js`, HTML, or other Pages assets. `ag
 
 Cloudflare Workers AI has a shared 10,000-Neuron daily free allocation. Inference is disabled unless the account owner confirms the Workers Free plan. Each request also atomically reserves estimated usage against a 7,000-Neuron daily app limit in D1, counting every UTF-8 input byte as a token and reserving the full output limit. This is intentionally conservative. The app cannot see usage from other applications on the account, so do not enable the confirmation variable on a Workers Paid account. Recheck [current Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) before configuration.
 
+The live health endpoint currently reports `aiReady:false`. After verifying the Cloudflare account is on the **Workers Free** plan, set the confirmation with `npx wrangler secret put WORKERS_AI_FREE_PLAN_CONFIRMED` and enter `true`. Keep `ALLOW_METERED_AI` unset. If the account is Paid or the plan is uncertain, leave inference disabled.
+
 ## Google OAuth
 
 1. In Google Cloud Console, create an OAuth client of type **Web application**.
@@ -41,7 +43,7 @@ Cloudflare Workers AI has a shared 10,000-Neuron daily free allocation. Inferenc
 4. Set `AUTHORIZED_GOOGLE_EMAIL` to the exact email that should be allowed to sign in.
 5. Deploy the updated Worker, then test login in the target browser.
 
-The Google route checks one-time OAuth state, fetches the authenticated Google user profile over HTTPS, requires a verified email, and compares it with the configured allowlist. Until the updated Worker is deployed and these values are set, Google login is unavailable. GitHub OAuth remains a fallback.
+The Google route checks one-time OAuth state, fetches the authenticated Google user profile over HTTPS, requires a verified email, and compares it with the configured allowlist. The route is deployed, but its live status currently returns HTTP 503 because credentials and the allowlisted email are not configured. GitHub OAuth remains a fallback.
 
 ## GitHub OAuth and GitHub App
 
@@ -51,7 +53,7 @@ Create a separate GitHub App and install it only on repositories the owner inten
 
 ## Cloudflare deployment
 
-The repository already declares a D1 database, a Queue, Workers AI, scheduled cleanup, and static assets in `agent-worker/wrangler.toml`. Review those bindings before changing account resources. Set the GitHub Actions secrets above, then a push to `main` that touches `agent-worker/` runs syntax checks and unit tests, applies D1 migrations, deploys the Worker, and checks `/health`. The workflow fails before migration if either Cloudflare Actions secret is missing.
+The repository already declares a D1 database, a Queue, Workers AI, scheduled cleanup, and static assets in `agent-worker/wrangler.toml`. Review those bindings before changing account resources. Set the GitHub Actions secrets above, then a push to `main` that touches `agent-worker/` runs Worker and root tests, applies D1 migrations, deploys the Worker, and checks `/health`. The workflow fails before migration if either Cloudflare Actions secret is missing. Migration `0005_conversations.sql` adds authenticated conversation sync.
 
 For manual setup or recovery, from `agent-worker/`:
 
@@ -67,4 +69,4 @@ npx wrangler secret put GITHUB_APP_ID
 npx wrangler secret put GITHUB_APP_PRIVATE_KEY
 ```
 
-Do not run remote migrations or deploy until the owner has approved the change and the Cloudflare account secrets are configured. The current deployed API health check was successful during the audit, but it does not include the pending changes in this checkout.
+The last verified deployed commit is `6f7b9159334276444b79c62c9569cd63bd864862`. Current conversation-persistence changes and migration are not live until reviewed and pushed; the normal `main` workflow applies the migration and deploys them.

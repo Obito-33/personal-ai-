@@ -45,6 +45,22 @@ test("protected routes reject missing sessions", async () => {
   assert.equal(response.status, 401);
 });
 
+test("conversation records are protected by the authenticated session", async () => {
+  const response = await worker.fetch(new Request("https://agent.example/api/conversations", {
+    headers: { Origin: "https://agent.example" }
+  }), { FRONTEND_URL: "https://agent.example" });
+  assert.equal(response.status, 401);
+});
+
+test("conversation write methods are allowed by the credentialed CORS preflight", async () => {
+  const response = await worker.fetch(new Request("https://agent.example/api/conversations", {
+    method: "OPTIONS", headers: { Origin: "https://pages.example" }
+  }), { FRONTEND_URL: "https://pages.example" });
+  assert.equal(response.status, 204);
+  assert.match(response.headers.get("Access-Control-Allow-Methods"), /PUT/);
+  assert.match(response.headers.get("Access-Control-Allow-Methods"), /DELETE/);
+});
+
 test("protected routes reject another origin before reading a session", async () => {
   const response = await worker.fetch(new Request("https://agent.example/api/repositories", {
     headers: { Origin: "https://evil.example", Cookie: "__Host-jesustyson_session=forged" }

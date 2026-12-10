@@ -3,6 +3,7 @@ import {
 } from "./security.js";
 import { recordAudit } from "./audit.js";
 import { DEFAULT_MODEL, assertAIConfigured } from "./ai.js";
+import { deleteConversation, listConversations, saveConversation } from "./conversations.js";
 import { approveAndCommitTask } from "./commits.js";
 import {
   finishGithubLogin, finishGoogleLogin, logout, requireSession,
@@ -107,6 +108,27 @@ export default {
       if (url.pathname === "/api/tasks" && request.method === "GET") {
         try { return withCors(json({ tasks: await listTasks(env, auth.userId) }), request, env); }
         catch (error) { return withCors(errorResponse(error), request, env); }
+      }
+      if (url.pathname === "/api/conversations" && request.method === "GET") {
+        try { return withCors(json({ conversations: await listConversations(env, auth.userId) }), request, env); }
+        catch (error) { return withCors(errorResponse(error), request, env); }
+      }
+      if (url.pathname === "/api/conversations" && request.method === "PUT") {
+        if (request.headers.get("Origin") !== new URL(env.FRONTEND_URL).origin) {
+          return withCors(json({ error: "A same-origin request is required." }, 403), request, env);
+        }
+        const body = await readJson(request, 100_000);
+        if (!body.ok) return withCors(json({ error: body.error }, body.status), request, env);
+        const result = await saveConversation(env, auth.userId, body.value);
+        return withCors(json(result.ok ? result : { error: result.error }, result.status || 200), request, env);
+      }
+      const conversationMatch = url.pathname.match(/^\/api\/conversations\/([0-9a-f-]{36})$/i);
+      if (conversationMatch && request.method === "DELETE") {
+        if (request.headers.get("Origin") !== new URL(env.FRONTEND_URL).origin) {
+          return withCors(json({ error: "A same-origin request is required." }, 403), request, env);
+        }
+        const deleted = await deleteConversation(env, auth.userId, conversationMatch[1]);
+        return withCors(deleted ? json({ deleted: true }) : json({ error: "Conversation not found." }, 404), request, env);
       }
       if (url.pathname === "/api/tasks" && request.method === "POST") {
         if (request.headers.get("Origin") !== new URL(env.FRONTEND_URL).origin) {

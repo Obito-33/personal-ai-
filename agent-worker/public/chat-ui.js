@@ -10,6 +10,30 @@
   let active = [];
   let activeId = null;
   let attachments = [];
+  let signedIn = false;
+  const pendingSaves = new Map();
+
+  async function apiRequest(path, options = {}) {
+    const response = await fetch(api.replace(/\/$/, "") + path, {
+      credentials: "include", cache: "no-store", ...options,
+      headers: { ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) }
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "The coding API request failed.");
+    return data;
+  }
+
+  function scheduleRemoteSave(chat) {
+    if (!signedIn || !api) return;
+    clearTimeout(pendingSaves.get(chat.id));
+    const timer = setTimeout(() => {
+      apiRequest("/api/conversations", { method: "PUT", body: JSON.stringify(chat) })
+        .then(() => { $("profileState").textContent = "Signed in · conversations synced"; })
+        .catch(() => { $("profileState").textContent = "Signed in · conversation sync failed"; });
+      pendingSaves.delete(chat.id);
+    }, 450);
+    pendingSaves.set(chat.id, timer);
+  }
 
   function inlineMarkdown(parent, text) {
     const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|https?:\/\/[^\s<]+)/g;
@@ -155,6 +179,8 @@
 
   function persist() {
     try { localStorage.setItem(storageKey, JSON.stringify(chats.slice(-50))); } catch {}
+    const chat = chats.find(item => item.id === activeId);
+    if (chat) scheduleRemoteSave(chat);
   }
 
   function save() {
@@ -207,7 +233,9 @@
         const title = window.prompt("Conversation name", chat.title);
         if (title === null || !title.trim()) return;
         chat.title = title.trim().slice(0, 80);
-        persist(); renderHistory($("chatSearch")?.value || "");
+        persist();
+        apiRequest("/api/conversations", { method: "PUT", body: JSON.stringify(chat) }).catch(() => {});
+        renderHistory($("chatSearch")?.value || "");
       });
       const remove = document.createElement("button");
       remove.type = "button";
@@ -217,6 +245,9 @@
       remove.addEventListener("click", () => {
         if (!window.confirm("Delete this saved conversation?")) return;
         chats = chats.filter(item => item.id !== chat.id);
+        clearTimeout(pendingSaves.get(chat.id)); pendingSaves.delete(chat.id);
+        if (signedIn) apiRequest("/api/conversations/" + encodeURIComponent(chat.id), { method: "DELETE" })
+          .catch(() => { $("profileState").textContent = "Signed in · conversation sync failed"; });
         if (activeId === chat.id) { activeId = null; active = []; messages.replaceChildren(); welcome.hidden = false; }
         persist(); renderHistory($("chatSearch")?.value || ""); updateUsage();
       });
@@ -252,6 +283,22 @@
       const readiness = info.aiReady ? "AI ready · free-plan limit enabled" : "AI setup required · inference is blocked";
       statusNodes.forEach(node => { if (node) node.textContent = readiness; });
       $("providerStatus").dataset.ready = String(Boolean(info.aiReady));
+      try {
+        const account = await apiRequest("/api/me");
+        signedIn = Boolean(account.signedIn);
+        if (signedIn) {
+          $("profileName").textContent = account.githubLogin || "Obito-33";
+          try {
+            const saved = await apiRequest("/api/conversations");
+            const local = new Map(chats.map(chat => [chat.id, chat]));
+            for (const chat of (saved.conversations || [])) local.set(chat.id, { id: chat.id, title: chat.title, messages: chat.messages });
+            chats = [...local.values()].slice(-50);
+            for (const chat of chats) scheduleRemoteSave(chat);
+            persist(); renderHistory(); updateUsage();
+            $("profileState").textContent = "Signed in · syncing conversations";
+          } catch { $("profileState").textContent = "Signed in · conversation sync unavailable"; }
+        }
+      } catch { signedIn = false; }
     } catch {
       statusNodes.forEach(node => { if (node) node.textContent = "Could not verify model availability."; });
       $("providerStatus").dataset.ready = "false";

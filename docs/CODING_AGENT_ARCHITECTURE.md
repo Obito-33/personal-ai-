@@ -37,6 +37,9 @@ The coding workspace frontend is served from GitHub Pages, while the API runs on
 - GET /api/repositories
 - POST /api/repositories/inspect
 - GET /api/tasks
+- GET /api/conversations
+- PUT /api/conversations
+- DELETE /api/conversations/{id}
 - POST /api/tasks
 - GET /api/tasks/{id}
 - POST /api/tasks/{id}/retry
@@ -74,6 +77,8 @@ Official sources:
 3. Persist runner stdout/stderr, exit codes, and resumable job state.
 4. Add optional deployment support with a separate approval gate and platform status verification.
 5. Complete browser-based desktop/mobile UI and live Google OAuth verification after credentials are configured.
+
+Conversation history is stored locally first. When signed in, each browser syncs bounded conversation records to D1, scoped by the authenticated user ID. Conversation bodies are limited to 80 KB of UTF-8 message text and 50 records per account. There is no cross-account sharing endpoint.
 
 The commit endpoint is enabled only after an explicit owner approval in the UI. It writes a Git commit on the existing main branch using the pinned base SHA, rejects stale bases/non-fast-forward updates, and verifies the commit and every changed file SHA. The pending-change workspace remains separate until that action. No code execution or deployment endpoint is enabled yet. Do not describe the current product slice as complete.
 

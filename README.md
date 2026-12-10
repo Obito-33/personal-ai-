@@ -10,17 +10,17 @@ This is a working coding-agent foundation, not yet a complete autonomous coding 
 - Pending files can be revised in the UI. Nothing is written to GitHub until the owner reviews the changes and approves a commit to the pinned `main` SHA.
 - The commit API writes to `main` without force, verifies the commit and file SHAs, and rejects a stale base.
 - D1 and Queues persist and process tasks. Model inference defaults to the Cloudflare Workers AI Gemma model; unapproved metered providers are blocked.
-- The workspace now has local conversation history, rename/delete/search, Markdown and code rendering, copy buttons, and bounded text-file attachments. These conversations live in browser storage; task state lives in D1.
-- Google OAuth backend routes are implemented in source and restricted to one verified email. The deployed Worker still needs the new code and Google credentials before this sign-in route is active. GitHub OAuth remains as a fallback.
-- Selected repository code is never executed. There is no isolated test/build runner, streaming task output, or deployment integration yet.
+- The workspace has local-first conversation history with optional authenticated D1 sync, rename/delete/search, Markdown and code rendering, copy buttons, and bounded text-file attachments.
+- Google OAuth start/callback and one-user verified-email checks are implemented and deployed. The live `/auth/google` route currently returns HTTP 503 because OAuth credentials/authorized email are not configured.
+- The deployed main branch contains the Chat UI, Google OAuth foundation, free-plan AI guard, and D1-backed task workflow. A separate isolated test/build runner and token-by-token AI streaming are not implemented; repository code is never executed in the production Worker.
 
 ## Audit and verification
 
-The checkout is on `main` at the supplied commit `8cf70a9eb167d283c72c61d1c5c6eb6c08920d61`. That commit's Actions run failed because `agent-worker/public/coding.html` had diverged from the GitHub Pages copy, causing the asset-sync unit test to fail. The Pages home, coding page, and required assets are synchronized in this working tree. Local checks pass: 42 coding-agent tests and 5 root API tests.
+The original failing commit was `8cf70a9eb167d283c72c61d1c5c6eb6c08920d61`. Its asset-sync test failed because `agent-worker/public/coding.html` diverged from the GitHub Pages copy. The fix was committed and deployed as `6f7b9159334276444b79c62c9569cd63bd864862` on `main`. CI, D1 migrations, Worker deployment, API health, and Pages deployment all passed for that commit. This checkout contains additional conversation persistence and progress-display work that still needs review and deployment.
 
 The failed job log download endpoint returned GitHub API HTTP 403 (“Must have admin rights to Repository”). The failed job metadata identifies `Run agent checks` as the failed step; the same failure was reproduced locally, and the exact failing assertion was `deployed Worker assets match the reviewed coding workspace files` for `coding.html`.
 
-At the time of this audit, the configured API health endpoint returned HTTP 200 and both GitHub Pages URLs returned HTTP 200. The live Pages content is stale: neither URL contains the new chat workspace controls. The Actions run for the latest commit failed before D1 migration or Worker deployment, so neither the live Worker nor Pages contain the uncommitted changes in this checkout. No commit or push has been made.
+Latest verified public checks for `6f7b915`: API health HTTP 200 with `aiReady:false`; Pages home and coding page HTTP 200 with the new chat and attachment controls. The live model is configured as Gemma 4, but inference is blocked until the owner confirms the Cloudflare Workers Free plan. Google OAuth returns HTTP 503 until credentials are configured. Current local checks pass 47 Worker tests and 5 root tests. A browser-based mobile visual review remains unavailable in this session.
 
 ## Setup
 

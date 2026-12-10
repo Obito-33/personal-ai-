@@ -128,6 +128,20 @@
     taskResult.hidden = false;
     document.getElementById("task-result-status").textContent = data.status;
     document.getElementById("task-result-repo").textContent = data.repository || "";
+    const progress = document.getElementById("task-progress");
+    progress.replaceChildren();
+    for (const event of (data.events || []).slice(-12)) {
+      const item = document.createElement("li");
+      const label = document.createElement("strong");
+      label.textContent = String(event.event_type || "Task update").replaceAll("_", " ");
+      item.append(label);
+      if (event.detail) {
+        const detail = document.createElement("span");
+        detail.textContent = " · " + event.detail;
+        item.append(detail);
+      }
+      progress.append(item);
+    }
     const taskBadge = document.getElementById("task-result-id");
     taskBadge.replaceChildren();
     if (data.commit_sha && data.repository) {

@@ -2,7 +2,7 @@
 
 ## Sign in and connect a repository
 
-Open the coding workspace and choose **Continue with Google**. The Worker must have Google OAuth credentials configured and deployed; until then use the GitHub fallback or configure Google first. Sign-in is restricted server-side to the configured authorized Google email or the existing GitHub account `Obito-33`.
+Open the coding workspace and choose **Continue with Google**. The Google endpoint is deployed but currently returns HTTP 503 until its OAuth client ID, client secret, and authorized email are configured. The GitHub fallback is also available when its credentials are configured. Sign-in is restricted server-side to the configured authorized Google email or the existing GitHub account `Obito-33`.
 
 Install the JESUSTYSON AI GitHub App on the repository you want to inspect. In the composer, paste its `https://github.com/owner/repository` URL. The project must use `main` as its default branch. The app lists installed repositories and checks access before creating a task.
 
@@ -18,4 +18,4 @@ Only when the proposed changes are ready, review the file list, commit message, 
 
 ## Chats and local data
 
-New chat, search, rename, and delete manage browser-local conversation history. The Usage panel reports local conversation/message counts; it does not show provider token totals. Task history and pending edits are saved in D1 and can be reopened from the coding workspace.
+New chat, search, rename, and delete manage browser-local conversation history. The current follow-up source also syncs conversations to D1 after sign-in; that change is awaiting deployment. The Usage panel reports conversation/message counts, not provider token totals. Task history and pending edits are saved in D1 and can be reopened from the coding workspace.
