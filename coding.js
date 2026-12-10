@@ -30,6 +30,39 @@
     start.disabled = !signedIn || !task.value.trim() || !repositoryUrl.value.trim();
   }
 
+  function buildLineDiff(beforeText, afterText) {
+    const before = beforeText == null ? [] : String(beforeText).split("\n");
+    const after = afterText == null ? [] : String(afterText).split("\n");
+    const maxLines = 300;
+    if (before.length > maxLines || after.length > maxLines) return null;
+
+    const rows = Array.from({ length: before.length + 1 }, () => new Uint16Array(after.length + 1));
+    for (let i = before.length - 1; i >= 0; i--) {
+      for (let j = after.length - 1; j >= 0; j--) {
+        rows[i][j] = before[i] === after[j]
+          ? rows[i + 1][j + 1] + 1
+          : Math.max(rows[i + 1][j], rows[i][j + 1]);
+      }
+    }
+
+    const diff = [];
+    let i = 0;
+    let j = 0;
+    while (i < before.length && j < after.length) {
+      if (before[i] === after[j]) {
+        diff.push({ type: "context", text: before[i++] });
+        j++;
+      } else if (rows[i + 1][j] >= rows[i][j + 1]) {
+        diff.push({ type: "removed", text: before[i++] });
+      } else {
+        diff.push({ type: "added", text: after[j++] });
+      }
+    }
+    while (i < before.length) diff.push({ type: "removed", text: before[i++] });
+    while (j < after.length) diff.push({ type: "added", text: after[j++] });
+    return diff;
+  }
+
   function setConnected(login) {
     signedIn = true;
     connectionTitle.textContent = "Connected as " + login;
@@ -125,16 +158,42 @@
       operation.className = "badge";
       operation.textContent = change.operation;
       summary.append(path, operation);
+      const diff = buildLineDiff(change.original_content, change.updated_content);
       const comparison = document.createElement("div");
-      comparison.className = "change-comparison";
-      for (const [label, value] of [["Before", change.original_content], ["After", change.updated_content]]) {
-        const column = document.createElement("section");
-        const heading = document.createElement("h4");
-        heading.textContent = label;
-        const code = document.createElement("pre");
-        code.textContent = value == null ? "(new file)" : value;
-        column.append(heading, code);
-        comparison.append(column);
+      if (diff) {
+        comparison.className = "change-diff";
+        const heading = document.createElement("div");
+        heading.className = "diff-heading";
+        heading.textContent = "Line-by-line review · " +
+          diff.filter(row => row.type === "added").length + " additions · " +
+          diff.filter(row => row.type === "removed").length + " deletions";
+        const code = document.createElement("div");
+        code.className = "diff-lines";
+        for (const row of diff) {
+          const line = document.createElement("div");
+          line.className = "diff-line diff-" + row.type;
+          const marker = document.createElement("span");
+          marker.className = "diff-marker";
+          marker.textContent = row.type === "added" ? "+" : row.type === "removed" ? "−" : " ";
+          const content = document.createElement("code");
+          content.textContent = row.text || " ";
+          line.append(marker, content);
+          code.append(line);
+        }
+        comparison.append(heading, code);
+      } else {
+        comparison.className = "change-comparison";
+        for (const [label, value] of [["Before", change.original_content], ["After", change.updated_content]]) {
+          const column = document.createElement("section");
+          const heading = document.createElement("h4");
+          heading.textContent = label + (change.operation === "delete" && label === "After" ? " · deleted" : " · large file");
+          const code = document.createElement("pre");
+          code.textContent = value == null
+            ? (change.operation === "delete" ? "(file will be deleted)" : "(new file)")
+            : value;
+          column.append(heading, code);
+          comparison.append(column);
+        }
       }
       item.append(summary, comparison);
       changeList.append(item);
