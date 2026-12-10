@@ -29,6 +29,17 @@ The default model is @cf/zai-org/glm-4.7-flash, which Cloudflare currently lists
 
 No code execution provider is selected. Cloudflare Containers have no Free plan. GitHub-hosted runners are free for public repositories, while private-repository usage depends on included account minutes and storage and can become billable. A runner must not launch until its exact cost policy and isolation controls are implemented.
 
+## Automated deployment
+
+The repository includes `.github/workflows/deploy-coding-agent.yml`. It runs the agent syntax checks and unit tests, applies the existing D1 migrations remotely, and deploys the Worker when code under `agent-worker/` is pushed to `main`. It can also be started manually from GitHub Actions.
+
+Before enabling it, add these two repository Actions secrets:
+
+- `CLOUDFLARE_API_TOKEN`: a Cloudflare API token scoped to the account with permission to deploy Workers and manage the target D1 database.
+- `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID that owns the Worker and D1 database.
+
+The workflow deliberately fails before migration/deployment when either secret is missing. It does not create the GitHub OAuth App, GitHub App, Queue, or Worker secrets. Configure `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`, `GITHUB_APP_ID`, and `GITHUB_APP_PRIVATE_KEY` as Worker secrets separately. Keep `apiBaseUrl` in the public frontend config blank until the Worker has a real deployed URL; then set it to that URL in a separate frontend commit. Do not store credentials in frontend files.
+
 ## GitHub setup
 
 1. Create a GitHub OAuth App used only for identity. Callback: https://<worker-host>/auth/callback. Request read:user only.
