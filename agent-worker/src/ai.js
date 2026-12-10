@@ -1,4 +1,4 @@
-export const DEFAULT_MODEL = "@cf/zai-org/glm-4.7-flash";
+export const DEFAULT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const FREE_MODELS = new Set([
   DEFAULT_MODEL,
   "@cf/google/gemma-4-26b-a4b-it",
