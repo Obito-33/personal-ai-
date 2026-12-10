@@ -321,6 +321,8 @@ async function saveProposedRename(env, token, task, fromPath, toPath, totals) {
   if (!removed.ok) {
     await env.DB.prepare("DELETE FROM task_changes WHERE task_id = ? AND path = ?")
       .bind(task.task_id, destination).run();
+    totals.files = Math.max(0, totals.files - 1);
+    totals.bytes = Math.max(0, totals.bytes - new TextEncoder().encode(sourceContent).byteLength);
     return removed;
   }
   return { ok: true, from: source, to: destination, operation: "rename" };
