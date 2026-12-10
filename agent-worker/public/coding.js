@@ -1,6 +1,7 @@
 (() => {
   const config = window.JESUSTYSON_CODING_CONFIG || {};
   const configuredApi = typeof config.apiBaseUrl === "string" ? config.apiBaseUrl.trim() : "";
+  const apiConfigured = Boolean(configuredApi) || location.hostname.endsWith(".workers.dev");
   const apiBase = (configuredApi || location.origin).replace(/\/+$/, "");
   const count = document.getElementById("task-count");
   const connect = document.getElementById("connect-github");
@@ -340,6 +341,11 @@
   });
 
   async function checkConnection() {
+    if (!apiConfigured) {
+      connect.disabled = true;
+      connectionStatus.textContent = "Backend URL is not configured. Set apiBaseUrl in coding-config.js to your deployed Cloudflare Worker URL before connecting GitHub.";
+      return;
+    }
     connect.disabled = false;
     try {
       const data = await request("/api/me");
