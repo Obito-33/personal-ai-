@@ -44,7 +44,10 @@ test("rename proposal creates a destination and marks the source for deletion", 
         },
         async run() {
           if (sql.startsWith("DELETE FROM task_changes")) changes.clear();
-          if (sql.startsWith("INSERT INTO task_changes")) {
+          if (sql.includes("VALUES (?, ?, 'delete'")) {
+            const [task_id, path, original_sha, original_mode, original_content, created_at, updated_at] = this.values;
+            changes.set(path, { task_id, path, operation: "delete", original_sha, original_mode, original_content, updated_content: null, updated_bytes: 0, created_at, updated_at });
+          } else if (sql.startsWith("INSERT INTO task_changes")) {
             const [task_id, path, operation, original_sha, original_mode, original_content, updated_content, updated_bytes, created_at, updated_at] = this.values;
             changes.set(path, { task_id, path, operation, original_sha, original_mode, original_content, updated_content, updated_bytes, created_at, updated_at });
           }
