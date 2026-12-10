@@ -18,7 +18,13 @@ async function publishCommit(env, token, task, changes, message) {
   const repository = repositoryEndpoint(task.repository);
   const baseCommit = await githubFetch(repository + "/git/commits/" + encodeURIComponent(task.base_sha), token);
   const blobs = [];
+  const expectedChanges = [];
   for (const change of changes) {
+    if (change.operation === "delete") {
+      blobs.push({ path: change.path, mode: change.original_mode || "100644", type: "blob", sha: null });
+      expectedChanges.push({ path: change.path, operation: "delete", sha: null });
+      continue;
+    }
     const blob = await githubFetch(repository + "/git/blobs", token, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -26,6 +32,7 @@ async function publishCommit(env, token, task, changes, message) {
     });
     if (!blob.sha) throw new Error("GitHub did not return a blob for " + change.path + ".");
     blobs.push({ path: change.path, mode: change.original_mode || "100644", type: "blob", sha: blob.sha });
+    expectedChanges.push({ path: change.path, operation: change.operation, sha: blob.sha });
   }
   const tree = await githubFetch(repository + "/git/trees", token, {
     method: "POST",
@@ -47,12 +54,18 @@ async function publishCommit(env, token, task, changes, message) {
   });
   if (pushed.object?.sha !== commit.sha) throw new Error("GitHub did not confirm the new main commit reference.");
   const verified = await githubFetch(repository + "/commits/" + encodeURIComponent(commit.sha), token);
-  const verifiedFiles = new Map((verified.files || []).map(file => [file.filename, file.sha]));
-  if (verified.sha !== commit.sha || verified.parents?.[0]?.sha !== task.base_sha ||
-      blobs.some(file => verifiedFiles.get(file.path) !== file.sha)) {
+  const verifiedFiles = new Map((verified.files || []).map(file => [file.filename, file]));
+  const mismatch = expectedChanges.some(change => {
+    const file = verifiedFiles.get(change.path);
+    if (!file) return true;
+    return change.operation === "delete"
+      ? file.status !== "removed"
+      : file.sha !== change.sha;
+  });
+  if (verified.sha !== commit.sha || verified.parents?.[0]?.sha !== task.base_sha || mismatch) {
     throw new Error("GitHub returned a commit that does not match the reviewed base snapshot.");
   }
-  return { commitSha: commit.sha, verifiedFiles: blobs.map(entry => entry.path) };
+  return { commitSha: commit.sha, verifiedFiles: expectedChanges.map(entry => entry.path) };
 }
 
 export async function approveAndCommitTask(env, taskId, userId, approval) {
@@ -76,8 +89,8 @@ export async function approveAndCommitTask(env, taskId, userId, approval) {
   const changes = changesResult.results || [];
   if (!changes.length) return { ok: false, status: 409, error: "There are no pending file changes to commit." };
   for (const change of changes) {
-    if (change.operation === "delete" || change.operation === "rename" || !parseRepositoryPath(change.path) ||
-        typeof change.updated_content !== "string") {
+    if (!["create", "update", "delete"].includes(change.operation) || !parseRepositoryPath(change.path) ||
+        (change.operation === "delete" ? typeof change.original_content !== "string" : typeof change.updated_content !== "string")) {
       return { ok: false, status: 409, error: "This task contains a change that cannot be committed safely." };
     }
   }
