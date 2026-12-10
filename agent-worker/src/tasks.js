@@ -526,9 +526,13 @@ export async function retryTask(env, taskId, userId) {
   if (task.status !== "failed") return { ok: false, status: 409, error: "Only failed tasks can be retried." };
   try { assertAIConfigured(env); } catch (error) { return { ok: false, status: error.status || 503, error: error.message }; }
   const phase = task.phase || "plan";
-  await env.DB.prepare(
-    "UPDATE tasks SET status = 'queued', error = NULL, updated_at = ? WHERE task_id = ? AND user_id = ?"
+  const changed = await env.DB.prepare(
+    "UPDATE tasks SET status = 'queued', error = NULL, updated_at = ? " +
+    "WHERE task_id = ? AND user_id = ? AND status = 'failed'"
   ).bind(Math.floor(Date.now() / 1000), taskId, userId).run();
+  if (!changed.meta?.changes) {
+    return { ok: false, status: 409, error: "This task was already retried or its status changed. Reload its latest status." };
+  }
   await taskEvent(env.DB, taskId, "queued", "Task retry requested.");
   try { await env.TASK_QUEUE.send({ taskId, action: phase }); }
   catch {
@@ -546,7 +550,14 @@ export async function cancelTask(env, taskId, userId) {
   if (!["queued", "planning", "editing"].includes(task.status)) {
     return { ok: false, status: 409, error: "This task can no longer be cancelled." };
   }
-  await setStatus(env.DB, taskId, "cancelled", { detail: "Cancelled by the account owner." });
+  const changed = await env.DB.prepare(
+    "UPDATE tasks SET status = 'cancelled', error = NULL, updated_at = ? " +
+    "WHERE task_id = ? AND user_id = ? AND status IN ('queued', 'planning', 'editing')"
+  ).bind(Math.floor(Date.now() / 1000), taskId, userId).run();
+  if (!changed.meta?.changes) {
+    return { ok: false, status: 409, error: "This task has already changed state. Reload its latest status." };
+  }
+  await taskEvent(env.DB, taskId, "cancelled", "Cancelled by the account owner.");
   return { ok: true };
 }
 
