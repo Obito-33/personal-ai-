@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   prompt TEXT NOT NULL,
   status TEXT NOT NULL,
   phase TEXT NOT NULL DEFAULT 'plan',
+  commit_sha TEXT,
   plan TEXT,
   error TEXT,
   created_at INTEGER NOT NULL,
