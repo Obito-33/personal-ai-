@@ -1,0 +1,40 @@
+name: Coding Agent CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "agent-worker/**"
+      - ".github/workflows/coding-agent-ci.yml"
+  pull_request:
+    paths:
+      - "agent-worker/**"
+      - ".github/workflows/coding-agent-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coding-agent-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Syntax and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: agent-worker
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: npm run check
+      - name: Run unit tests
+        run: npm test
