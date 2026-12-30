@@ -493,6 +493,10 @@
     if (!match) return false;
     const name = match[1].toLowerCase(), arg = (match[2] || "").trim();
     const show = text => { addMessage("assistant", text); active.push({ role: "assistant", text }); save(); };
+    if (name === "help") {
+      show("GOLD commands:\n/remember text · /memories · /forget UUID\n/remind YYYY-MM-DD HH:mm | title · /reminders · /done UUID\n/search query · /image prompt · /screen [question] · /notifications");
+      return true;
+    }
     if (!signedIn) { show("Sign in with the authorized GitHub account first to use GOLD memory, reminders, search and image generation."); return true; }
     try {
       if (name === "remember") {
@@ -508,7 +512,14 @@
         const p = arg.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s*\|\s*(.{1,160})$/);
         if (!p) { show("Usage: /remind YYYY-MM-DD HH:mm | reminder title (device local time)"); return true; }
         const due = new Date(p[1] + "T" + p[2] + ":00");
-        if (!Number.isFinite(due.getTime())) { show("Invalid date or time."); return true; }
+        const [year, month, day] = p[1].split("-").map(Number);
+        const [hour, minute] = p[2].split(":").map(Number);
+        if (!Number.isFinite(due.getTime()) || due.getFullYear() !== year ||
+            due.getMonth() !== month - 1 || due.getDate() !== day ||
+            due.getHours() !== hour || due.getMinutes() !== minute) {
+          show("Invalid date or time. Use a real local calendar date and 24-hour time.");
+          return true;
+        }
         const r = await apiRequest("/api/reminders", { method: "POST", body: JSON.stringify({ title: p[3].trim(), due_at: Math.floor(due.getTime() / 1000) }) });
         show("Reminder saved for " + due.toLocaleString() + ". ID: " + r.reminder.reminder_id);
       } else if (name === "reminders") {
@@ -549,8 +560,6 @@
         const permission = await Notification.requestPermission();
         if (permission === "granted") { show("GOLD reminders notifications enabled while this app is open."); await pollDueReminders(); startReminderPolling(); }
         else show("Notifications were not enabled. Allow notifications in your browser settings and try again.");
-      } else if (name === "help") {
-        show("GOLD commands:\n/remember text · /memories · /forget UUID\n/remind YYYY-MM-DD HH:mm | title · /reminders · /done UUID\n/search query · /image prompt · /screen [question] · /notifications");
       } else if (name === "image") {
         if (!arg) { show("Usage: /image describe the image you want"); return true; }
         const r = await apiRequest("/api/images", { method: "POST", body: JSON.stringify({ prompt: arg }) });
