@@ -17,6 +17,7 @@ import {
   cancelTask, createTask, failTask, getTask, listTasks, processQueuedTask,
   retryTask, startImplementation, updateTaskChange
 } from "./tasks.js";
+import { streamTaskEvents } from "./task-stream.js";
 
 function withCors(response, request, env) {
   const headers = new Headers(response.headers);
@@ -228,6 +229,14 @@ export default {
         if (!body.ok) return withCors(json({ error: body.error }, body.status), request, env);
         const result = await updateTaskChange(env, changeMatch[1], auth.userId, body.value.path, body.value.content);
         return withCors(json(result.ok ? result : { error: result.error }, result.status || 200), request, env);
+      }
+      const taskEventsMatch = url.pathname.match(/^\/api\/tasks\/([0-9a-f-]{36})\/events$/i);
+      if (taskEventsMatch && request.method === "GET") {
+        if (request.headers.get("Origin") !== new URL(env.FRONTEND_URL).origin) {
+          return withCors(json({ error: "A same-origin request is required." }, 403), request, env);
+        }
+        const response = await streamTaskEvents(request, env, taskEventsMatch[1], auth.userId);
+        return withCors(response, request, env);
       }
       const taskMatch = url.pathname.match(/^\/api\/tasks\/([0-9a-f-]{36})(?:\/(implement|retry|cancel|approve-commit))?$/i);
       if (taskMatch && taskMatch[2] && request.method === "POST") {
