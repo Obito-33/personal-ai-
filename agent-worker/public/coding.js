@@ -25,6 +25,7 @@
   let selectedTaskId = null;
   let currentRepository = "";
   let currentBaseSha = "";
+  let currentTaskEventSequence = 0;
   let polling = false;
 
   function updateStartButton() {
@@ -130,6 +131,7 @@
     document.getElementById("task-result-repo").textContent = data.repository || "";
     const progress = document.getElementById("task-progress");
     progress.replaceChildren();
+    currentTaskEventSequence = (data.events || []).reduce((max, event) => Math.max(max, Number(event.sequence) || 0), 0);
     for (const event of (data.events || []).slice(-12)) {
       const item = document.createElement("li");
       const label = document.createElement("strong");
@@ -292,14 +294,6 @@
     if (polling) return;
     polling = true;
     let stream = null;
-    const refresh = async () => {
-      const latest = await showTaskById(id);
-      if (!["queued", "planning", "editing", "committing"].includes(latest.status)) {
-        await loadTaskHistory();
-        return true;
-      }
-      return false;
-    };
     try {
       if (typeof EventSource !== "function") throw new Error("Live progress streaming is unavailable in this browser.");
       await new Promise((resolve, reject) => {
@@ -322,7 +316,7 @@
           reject(error);
         };
         stream = new EventSource(
-          apiBase + "/api/tasks/" + encodeURIComponent(id) + "/events",
+          apiBase + "/api/tasks/" + encodeURIComponent(id) + "/events?after=" + encodeURIComponent(String(currentTaskEventSequence)),
           { withCredentials: true }
         );
         const connectTimer = setTimeout(() => fail(new Error("Could not connect to live task progress.")), 8000);
