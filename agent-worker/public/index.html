@@ -3,9 +3,13 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#212121">
-  <meta name="description" content="JESUSTYSON GOLD AI — personal AI assistant with voice, memory, web search, image generation, reminders and coding">\n  <link rel="manifest" href="manifest.webmanifest">\n  <meta name="apple-mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="JESUSTYSON GOLD AI — personal AI assistant with voice, memory, web search, image generation, reminders and coding">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>JESUSTYSON GOLD AI</title>
-  <link rel="stylesheet" href="coding.css"><link rel="stylesheet" href="chat-ui.css">\n  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="stylesheet" href="coding.css"><link rel="stylesheet" href="chat-ui.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body class="chat-app">
   <aside class="sidebar" id="sidebar">
@@ -34,12 +38,12 @@
     <section class="modal" id="usageModal" hidden><div class="modal-card"><button class="modal-close" data-close="usageModal">×</button><h2>Usage</h2><p>Configured model: <span data-active-model>Gemma 4</span></p><p data-usage-summary>Conversation and message counts are stored on this device.</p><p class="muted">Provider token usage is not exposed by the current backend.</p></div></section>
     <section class="modal" id="settingsModal" hidden><div class="modal-card"><button class="modal-close" data-close="settingsModal">×</button><h2>Settings</h2><h3>Account</h3><p>Sign in with the authorized Google account. The coding API must have Google OAuth credentials configured.</p><button class="google-btn" id="googleLogin">Continue with Google</button><button class="github-btn" id="githubLogin">Sign in with GitHub (fallback)</button><h3>AI model</h3><p>Configured model: <span data-active-model>Gemma 4</span></p><p id="data-ai-readiness">Checking backend configuration…</p></div></section>
   </div>
-  <div class="legacy-workspace" id="legacyWorkspace">
+  <div class="legacy-workspace" id="legacyWorkspace" hidden>
     <div class="legacy-head"><strong>Repository coding workspace</strong><button id="hideLegacy">Close ×</button></div>
     <main class="shell">
       <section class="workspace">
         <div class="panel task-panel"><div class="panel-heading"><div><span class="step">01</span><h2>Choose a repository</h2></div><span class="muted">GitHub App access</span></div>
-          <label for="repository-url">GitHub repository URL</label><div class="repo-input-row"><input id="repository-url" list="repository-options" type="url" placeholder="https://github.com/owner/repository" maxlength="500" disabled><datalist id="repository-options"></datalist><button id="inspect-repository" class="primary" disabled>Inspect →</button></div>
+          <label for="repository-picker">Choose an installed repository</label><select id="repository-picker" disabled><option value="">Loading installed repositories…</option></select><label for="repository-url">Or paste a GitHub repository URL</label><div class="repo-input-row"><input id="repository-url" list="repository-options" type="url" placeholder="https://github.com/owner/repository" maxlength="500" disabled><datalist id="repository-options"></datalist><button id="inspect-repository" class="primary" disabled>Inspect →</button></div>
           <div id="repo-status" class="status">Connect GitHub to inspect a repository.</div>
           <div id="repo-details" class="repo-details" hidden><div class="repo-meta"><div><strong id="repo-name"></strong><span id="repo-branch"></span></div><span id="repo-visibility" class="badge"></span></div><div class="file-heading"><strong>Repository files</strong><span id="file-count"></span></div><ul id="file-list" class="file-list"></ul><p id="tree-note" class="muted"></p></div>
         </div>
