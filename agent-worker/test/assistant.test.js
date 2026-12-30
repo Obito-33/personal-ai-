@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { validateChatMessages } from "../src/assistant.js";
 
-test("accepts a user message and adds the MUSE system prompt", () => {
-  const result = validateChatMessages({ messages: [{ role: "user", text: "Vanakkam MUSE" }] });
+test("accepts a user message and adds the GOLD system prompt", () => {
+  const result = validateChatMessages({ messages: [{ role: "user", text: "Vanakkam GOLD" }] });
   assert.equal(result.ok, true);
   assert.equal(result.messages[0].role, "system");
-  assert.match(result.messages[0].content, /JESUSTYSON MUSE/);
-  assert.deepEqual(result.messages[1], { role: "user", content: "Vanakkam MUSE" });
+  assert.match(result.messages[0].content, /JESUSTYSON GOLD/);
+  assert.deepEqual(result.messages[1], { role: "user", content: "Vanakkam GOLD" });
 });
 
 test("rejects client-supplied system roles", () => {
