@@ -523,6 +523,7 @@
         show(r.results.length ? "Web results for: " + arg + "\n" + r.results.map((x,i) => (i+1) + ". " + x.title + "\n" + x.url + (x.snippet ? "\n" + x.snippet : "")).join("\n\n") : "No search results found for: " + arg);
       } else if (name === "screen") {
         if (!navigator.mediaDevices?.getDisplayMedia) { show("Screen sharing is not supported in this browser. Try Chrome or Edge on a supported device."); return true; }
+        if (!window.confirm("GOLD will send one frame from the screen/window you choose to Cloudflare AI for analysis. Hide passwords and private details first. Continue?")) return true;
         let stream;
         try {
           stream = await navigator.mediaDevices.getDisplayMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
