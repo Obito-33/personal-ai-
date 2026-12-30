@@ -74,7 +74,7 @@ test("GOLD returns personal tool results under the exact requested tool name", a
   };
   const env = {
     WORKERS_AI_FREE_PLAN_CONFIRMED: "true",
-    DB,
+    DB: db,
     AI: { async run(model, options) {
       calls++;
       seen.push(options.messages);
