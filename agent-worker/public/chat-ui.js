@@ -10,7 +10,8 @@
   let active = [];
   let activeId = null;
   let attachments = [];
-  let signedIn = false;\n  let selectedModel = "";
+  let signedIn = false;
+  let selectedModel = "";
   const pendingSaves = new Map();
 
   async function apiRequest(path, options = {}) {
