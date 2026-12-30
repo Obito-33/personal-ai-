@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#212121">
-  <meta name="description" content="JESUSTYSON AI — private AI coding assistant">
-  <title>JESUSTYSON AI</title>
+  <meta name="description" content="JESUSTYSON MUSE AI — personal assistant for learning, planning, writing and coding">
+  <title>JESUSTYSON MUSE AI</title>
   <link rel="stylesheet" href="coding.css"><link rel="stylesheet" href="chat-ui.css">
 </head>
 <body class="chat-app">
   <aside class="sidebar" id="sidebar">
-    <div class="side-top"><a class="side-brand" href="index.html"><span class="brand-mark">J</span><span>JESUSTYSON <b>AI</b></span></a><button class="icon-btn mobile-close" id="closeSidebar" aria-label="Close sidebar">×</button></div>
+    <div class="side-top"><a class="side-brand" href="index.html"><span class="brand-mark">J</span><span>JESUSTYSON <b>MUSE</b></span></a><button class="icon-btn mobile-close" id="closeSidebar" aria-label="Close sidebar">×</button></div>
     <button class="new-chat" id="newChat"><span>＋</span> New chat</button>
     <button class="side-link" id="searchChats">⌕ <span>Search chats</span></button><input class="chat-search" id="chatSearch" type="search" placeholder="Filter saved chats" aria-label="Filter saved chats" hidden>
     <div class="history-label">Your chats</div><div class="chat-history" id="chatHistory"><p class="side-muted">Your recent conversations will appear here.</p></div>
@@ -22,13 +22,13 @@
   <div class="app-main">
     <header class="app-header"><button class="icon-btn mobile-menu" id="openSidebar" aria-label="Open sidebar">☰</button><div class="model-wrap"><button class="model-select" id="modelSelect" aria-expanded="false" aria-controls="modelMenu"><span id="modelName">Gemma 4</span> <span class="model-free">FREE PLAN</span>⌄</button><div class="model-menu" id="modelMenu" hidden><strong>Active model</strong><div class="model-option active"><span id="modelMenuName">Gemma 4</span><small id="modelMenuProvider">Cloudflare Workers AI</small></div><p id="modelStatus">Checking backend configuration…</p></div></div><div class="header-right"><span class="provider-label"><i></i> <span id="providerName">Cloudflare Workers AI</span><small id="providerStatus">Checking…</small></span><button class="connect-top" id="topGithub">Sign in with GitHub</button></div></header>
     <main class="chat-main">
-      <section class="welcome" id="welcome"><div class="welcome-mark">J</div><h1>What can I help you build?</h1><p>Your coding partner for repositories, debugging and software projects.</p>
+      <section class="welcome" id="welcome"><div class="welcome-mark">J</div><h1>What can I help you with?</h1><p>Your personal AI for learning, planning, writing, analysis and coding.</p>
         <div class="suggestions"><button data-prompt="Inspect my GitHub repository and explain its architecture.">⌘ <span>Understand a codebase</span></button><button data-prompt="Find and fix bugs in my project.">⌁ <span>Fix bugs</span></button><button data-prompt="Build a responsive website with a polished UI.">✳ <span>Build an application</span></button><button data-prompt="Review my code for security and performance issues.">⌕ <span>Review code</span></button></div>
       </section>
       <section class="messages" id="messages" aria-live="polite"></section>
-      <div class="composer-area"><div class="repo-bar"><label for="chatRepo">GitHub repository</label><input id="chatRepo" placeholder="https://github.com/owner/repository"><button id="connectGithubInline">Sign in with GitHub</button></div>
-        <form class="composer" id="chatForm"><textarea id="chatInput" rows="1" placeholder="Message JESUSTYSON AI" maxlength="5000"></textarea><div class="composer-tools"><button class="attach-btn" id="attachFiles" type="button">＋ Attach files</button><input id="filePicker" type="file" multiple hidden><span class="composer-hint">AI coding assistant · Tanglish supported</span><button class="send-btn" id="sendMessage" type="submit" aria-label="Send message">↑</button></div></form>
-        <p class="disclaimer">JESUSTYSON AI can make mistakes. Review code changes before approving commits.</p>
+      <div class="composer-area"><div class="repo-bar"><label for="chatRepo">GitHub repository (optional · coding mode)</label><input id="chatRepo" placeholder="Optional: https://github.com/owner/repository"><button id="connectGithubInline">Sign in with GitHub</button></div>
+        <form class="composer" id="chatForm"><textarea id="chatInput" rows="1" placeholder="Message JESUSTYSON MUSE" maxlength="5000"></textarea><div class="composer-tools"><button class="attach-btn" id="attachFiles" type="button">＋ Attach files</button><input id="filePicker" type="file" multiple hidden><span class="composer-hint">Personal AI · Tamil · English · Tanglish</span><button class="send-btn" id="sendMessage" type="submit" aria-label="Send message">↑</button></div></form>
+        <p class="disclaimer">JESUSTYSON MUSE can make mistakes. Review important information and approve external actions.</p>
       </div>
     </main>
     <section class="modal" id="usageModal" hidden><div class="modal-card"><button class="modal-close" data-close="usageModal">×</button><h2>Usage</h2><p>Configured model: <span data-active-model>Gemma 4</span></p><p data-usage-summary>Conversation and message counts are stored on this device.</p><p class="muted">Provider token usage is not exposed by the current backend.</p></div></section>
