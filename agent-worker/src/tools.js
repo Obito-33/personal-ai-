@@ -20,9 +20,9 @@ export async function searchWeb(env, userId, query) {
     const resultBlocks = html.split(/<div class="result[^"]*"[^>]*>/i).slice(1);
     for (const rawBlock of resultBlocks) {
       const bounded = rawBlock.slice(0, 12_000);
-      const anchor = bounded.match(/<a\\b[^>]*class="[^"]*result__a[^"]*"[^>]*>[\\s\\S]*?<\\/a>/i);
+      const anchor = bounded.match(/<a\b[^>]*class="[^"]*result__a[^"]*"[^>]*>[\s\S]*?<\/a>/i);
       if (!anchor) continue;
-      const hrefMatch = anchor[0].match(/\\bhref="([^"]+)"/i);
+      const hrefMatch = anchor[0].match(/\bhref="([^"]+)"/i);
       if (!hrefMatch) continue;
       let href = decodeHtml(hrefMatch[1]);
       try {
@@ -32,8 +32,8 @@ export async function searchWeb(env, userId, query) {
         if (!["https:", "http:"].includes(target.protocol) || target.username || target.password) continue;
         href = target.href;
       } catch { continue; }
-      const titleHtml = anchor[0].replace(/^<a\\b[^>]*>/i, "").replace(/<\\/a>$/i, "");
-      const snippetMatch = bounded.match(/class="result__snippet"[^>]*>([\\s\\S]*?)<\\//i);
+      const titleHtml = anchor[0].replace(/^<a\b[^>]*>/i, "").replace(/<\/a>$/i, "");
+      const snippetMatch = bounded.match(/class="result__snippet"[^>]*>([\s\S]*?)<\//i);
       results.push({ title: stripTags(titleHtml).slice(0, 180), url: href, snippet: stripTags(snippetMatch?.[1] || "").slice(0, 400) });
       if (results.length >= 5) break;
     }
