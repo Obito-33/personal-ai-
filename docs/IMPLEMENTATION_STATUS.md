@@ -1,6 +1,6 @@
 # GOLD AI — implementation status
 
-Audit refreshed: 2026-12-30  
+Audit refreshed: 2026-12-30 (task progress SSE added after the baseline audit)  
 Repository: `Obito-33/personal-ai-`  
 Audited branch: `main` only  
 Audited HEAD: `36aacaef38beddaafb5f44a42eb40fa8399e9320`
@@ -31,7 +31,7 @@ Audited HEAD: `36aacaef38beddaafb5f44a42eb40fa8399e9320`
 | Safe code execution | Not implemented | No disposable, network-restricted, no-secret runner with enforceable CPU/memory/time limits is configured. Production Worker does not execute repository code. |
 | Test/build execution on selected repos | Not implemented | The current GitHub Actions workflow tests GOLD AI itself; it is not a safe arbitrary-repository runner. |
 | Deployment integrations | Not implemented | No user-approved Vercel/Netlify/Cloudflare Pages or other project deployment workflow is implemented. |
-| Streaming | Not implemented | Chat/model output and durable task progress are not token/event streamed to the UI. |
+| Streaming | Partial | Authenticated, owner-scoped SSE now streams durable task progress events to the coding workspace, resumes from monotonic SQLite row IDs, reconnects automatically, and falls back to bounded polling. Assistant token-by-token response streaming is still not implemented. |
 | Native device automation | Not implemented | No Android accessibility automation or Windows signed companion with permission controls and stop switch exists. |
 | Push notifications | Not implemented | Browser notifications are limited to supported in-app/open-browser behavior; no push subscription/delivery service is configured. |
 | Mobile/device QA | Not verified | Automated tests pass, but a real Android browser visual, microphone, cookie, install, and end-to-end sign-in test was not performed in this audit. |
@@ -43,7 +43,7 @@ Audited HEAD: `36aacaef38beddaafb5f44a42eb40fa8399e9320`
 ## Latest verification evidence
 
 - HEAD commit: `36aacaef38beddaafb5f44a42eb40fa8399e9320` — API internal-error detail hardening.
-- Coding Agent CI run #99: success.
+- Coding Agent CI run #99: success (the new task-stream change is under a fresh CI run; see latest GitHub Actions status).
 - Worker test suite: 69 passed, 0 failed.
 - Root API test suite: 5 passed, 0 failed.
 - Worker deploy run #69: success.
