@@ -1,6 +1,6 @@
 const ACTIVE_STATUSES = new Set(["queued", "planning", "editing", "committing"]);
-const MAX_STREAM_MS = 10_000;
-const POLL_INTERVAL_MS = 1_000;
+const MAX_STREAM_MS = 45_000;
+const POLL_INTERVAL_MS = 3_000;
 const MAX_EVENTS_PER_POLL = 50;
 
 export function parseTaskEventCursor(value) {
@@ -91,7 +91,6 @@ export async function streamTaskEvents(request, env, taskId, userId) {
     headers: {
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-store, no-transform",
-      "Connection": "keep-alive",
       "X-Accel-Buffering": "no"
     }
   });
