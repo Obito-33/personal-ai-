@@ -375,7 +375,8 @@
   $("githubLogin").onclick = openGithub;
   $("googleLogin").onclick = openGoogle;
   $("accountMenu").onclick = () => $("settingsModal").hidden = false;
-  $("hideLegacy").onclick = () => $("legacyWorkspace").hidden = true;
+  $("openLegacy").onclick = () => { $("legacyWorkspace").hidden = false; $("openLegacy").setAttribute("aria-expanded", "true"); $("task").focus(); };
+  $("hideLegacy").onclick = () => { $("legacyWorkspace").hidden = true; $("openLegacy").setAttribute("aria-expanded", "false"); };
   $("connect-github").addEventListener("click", openGithub);
   document.querySelectorAll("[data-prompt]").forEach(button => {
     button.onclick = () => { input.value = button.dataset.prompt; input.focus(); };
