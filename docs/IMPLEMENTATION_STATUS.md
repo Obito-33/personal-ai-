@@ -11,7 +11,7 @@ Audited code commit: `d1d6ae9fdd4ea52dbd94b9071e5ad09275f9c322`
 | --- | --- | --- |
 | Branch policy | Verified | GitHub branch search returned only `main`. No alternate branch was created or used. |
 | CI | Passing | Latest Coding Agent CI run #119 completed successfully. Worker suite: 76/76 tests passed; root API suite: 5/5 passed. Syntax and repository-level checks passed. Syntax and repository-level checks passed. |
-| Worker deployment | Passing | Task-progress SSE was deployed successfully in Worker deploy run #87; D1 migrations completed and deployed `/health` returned `ok:true` and `aiReady:true`. The follow-up deployment run #89, which includes the final `Last-Event-ID` CORS allowance, is queued at the time of this audit. |
+| Worker deployment | Passing | Latest Worker deploy run #89 completed successfully; D1 migration step passed and deployed `/health` returned `ok:true` and `aiReady:true`. This deployment includes authenticated SSE task progress and the `Last-Event-ID` CORS allowance. |
 | Runtime AI readiness | Verified at deployment | Health response reported Workers AI, model `@cf/google/gemma-4-26b-a4b-it`, and `aiReady:true`. This confirms configuration/readiness, not unlimited capacity or unlimited usage. |
 | Chat frontend | Implemented, visual QA pending | Chat UI, local chat history, rename/delete/search, Markdown/code rendering, copy, bounded text attachments, usage/settings areas, model/provider readiness display, and mobile responsive CSS exist. Automated asset parity is passing; no live browser/mobile visual test was performed in this audit. |
 | Voice | Partial/implemented in browser | Browser speech input and assistant read-aloud are present where supported. This is not a native always-on voice assistant. |
@@ -38,7 +38,7 @@ Audited code commit: `d1d6ae9fdd4ea52dbd94b9071e5ad09275f9c322`
 
 ## Overall completion estimate
 
-**60% complete / 40% remaining** — retained from the latest user-visible progress baseline and consistent with this refreshed feature audit. This is a product-scope estimate, not a test pass rate. Core chat, personal tools, bounded research, image generation, screen analysis, PWA foundation, repository inspection, reviewable changes, approval-gated main commits, persistence, CI, and Worker deployment are present. The remaining work is substantial: verified real-user authentication and device QA, safe isolated execution, streaming, deployment integrations, native device automation, and push delivery.
+**61% complete / 39% remaining** — updated conservatively after the authenticated, deployed task-progress stream was added. This is a product-scope estimate, not a test pass rate. This is a product-scope estimate, not a test pass rate. Core chat, personal tools, bounded research, image generation, screen analysis, PWA foundation, repository inspection, reviewable changes, approval-gated main commits, persistence, CI, and Worker deployment are present. The remaining work is substantial: verified real-user authentication and device QA, safe isolated execution, streaming, deployment integrations, native device automation, and push delivery.
 
 ## Latest verification evidence
 
@@ -46,7 +46,7 @@ Audited code commit: `d1d6ae9fdd4ea52dbd94b9071e5ad09275f9c322`
 - Coding Agent CI run #99: success (the new task-stream change is under a fresh CI run; see latest GitHub Actions status).
 - Worker test suite: 69 passed, 0 failed.
 - Root API test suite: 5 passed, 0 failed.
-- Worker deploy run #87: success; run #89 pending for the final SSE CORS adjustment.
+- Worker deploy run #89: success; D1 migration and deployed API health check passed.
 - Remote D1 migration step: `No migrations to apply`.
 - Deployed Worker health check: `{"ok":true,"service":"jesustyson-coding-agent-api","provider":"workers-ai","model":"@cf/google/gemma-4-26b-a4b-it","aiReady":true}`.
 - GitHub branch search: only `main`.
