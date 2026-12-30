@@ -21,6 +21,14 @@ The repository also includes `.github/workflows/coding-agent-ci.yml`, which chec
 
 The owner can approve a reviewed commit to main. The backend records the approval, creates the Git tree/commit against the pinned base SHA, updates main without force, and verifies the resulting commit and changed file SHAs. The owner must install the GitHub App with Contents: read and write for this endpoint to work. The agent can propose deletion and rename operations, and the UI renders line-level diffs and supports owner edits before approval. It still cannot run tests/builds for selected projects, execute repository code, or deploy. Assistant token streaming is not implemented. There is no isolated code runner. The existing root worker.js remains unchanged.
 
+## Task progress API
+
+- `GET /api/tasks/{id}/events` streams task events as authenticated Server-Sent Events.
+- Event IDs use monotonic SQLite row IDs. Reconnects resume from the browser's `Last-Event-ID` header or an explicit `after` cursor.
+- Each connection is bounded to 45 seconds; clients reconnect automatically. Task progress reads use a separate hourly rate budget.
+- Task records and events remain scoped to the authenticated owner. The coding workspace uses the stream and falls back to slower status polling when EventSource is unavailable.
+- This streams task progress, not model tokens. Assistant token-by-token streaming remains unimplemented.
+
 ## Free-first configuration
 
 Current published Cloudflare Free limits checked 2026-12-09: Workers 100,000 requests/day, 10 ms CPU per request, and 50 subrequests per invocation; D1 5 million rows read/day, 100,000 rows written/day, and 5 GB total; Workers AI 10,000 Neurons/day; Queues 10,000 operations/day and 24-hour message retention. These are account-shared limits. When a quota is exhausted, work can stop until the next reset.
