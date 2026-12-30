@@ -47,7 +47,8 @@ export async function streamTaskEvents(request, env, taskId, userId) {
         try {
           while (!cancelled && Date.now() < deadline) {
             const result = await env.DB.prepare(
-              undefined
+              "SELECT rowid AS sequence, event_type, detail, created_at FROM task_events " +
+              "WHERE task_id = ? AND rowid > ? ORDER BY rowid ASC LIMIT ?"
             ).bind(taskId, lastSequence, MAX_EVENTS_PER_POLL).all();
             const events = result.results || [];
             for (const item of events) {
