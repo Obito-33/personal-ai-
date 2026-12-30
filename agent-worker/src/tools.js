@@ -17,7 +17,7 @@ export async function searchWeb(env, userId, query) {
     const response = await fetch("https://html.duckduckgo.com/html/?q=" + encodeURIComponent(clean), { signal: controller.signal, headers: { "User-Agent": "JESUSTYSON-GOLD-AI/1.0", "Accept": "text/html" } });
     if (!response.ok) throw new Error("Search provider returned HTTP " + response.status + ".");
     const html = (await response.text()).slice(0, 1_000_000), results = [];
-    const resultBlocks = html.split(/<div class="result[^"]*"[^>]*>/i).slice(1);
+    const resultBlocks = html.split(/<div class="result(?:\s[^"]*)?"[^>]*>/i).slice(1);
     for (const rawBlock of resultBlocks) {
       const bounded = rawBlock.slice(0, 12_000);
       const anchor = bounded.match(/<a\b[^>]*class="[^"]*result__a[^"]*"[^>]*>[\s\S]*?<\/a>/i);
