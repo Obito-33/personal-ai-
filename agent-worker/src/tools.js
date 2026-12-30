@@ -17,11 +17,14 @@ export async function searchWeb(env, userId, query) {
     const response = await fetch("https://html.duckduckgo.com/html/?q=" + encodeURIComponent(clean), { signal: controller.signal, headers: { "User-Agent": "JESUSTYSON-GOLD-AI/1.0", "Accept": "text/html" } });
     if (!response.ok) throw new Error("Search provider returned HTTP " + response.status + ".");
     const html = (await response.text()).slice(0, 1_000_000), results = [];
-    const pattern = /<div class="result[^"]*"[^>]*>([\s\S]*?)<\/div>\s*(?=<div class="result|<\/div>)/gi;
-    for (const block of html.matchAll(pattern)) {
-      const titleMatch = block[1].match(/<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
-      if (!titleMatch) continue;
-      let href = decodeHtml(titleMatch[1]);
+    const resultBlocks = html.split(/<div class="result[^"]*"[^>]*>/i).slice(1);
+    for (const rawBlock of resultBlocks) {
+      const bounded = rawBlock.slice(0, 12_000);
+      const anchor = bounded.match(/<a\\b[^>]*class="[^"]*result__a[^"]*"[^>]*>[\\s\\S]*?<\\/a>/i);
+      if (!anchor) continue;
+      const hrefMatch = anchor[0].match(/\\bhref="([^"]+)"/i);
+      if (!hrefMatch) continue;
+      let href = decodeHtml(hrefMatch[1]);
       try {
         const parsed = new URL(href, "https://duckduckgo.com");
         if (parsed.hostname.endsWith("duckduckgo.com") && parsed.searchParams.has("uddg")) href = parsed.searchParams.get("uddg");
@@ -29,8 +32,9 @@ export async function searchWeb(env, userId, query) {
         if (!["https:", "http:"].includes(target.protocol) || target.username || target.password) continue;
         href = target.href;
       } catch { continue; }
-      const snippetMatch = block[1].match(/class="result__snippet"[^>]*>([\s\S]*?)<\/a>|class="result__snippet"[^>]*>([\s\S]*?)<\//i);
-      results.push({ title: stripTags(titleMatch[2]).slice(0, 180), url: href, snippet: stripTags(snippetMatch?.[1] || snippetMatch?.[2] || "").slice(0, 400) });
+      const titleHtml = anchor[0].replace(/^<a\\b[^>]*>/i, "").replace(/<\\/a>$/i, "");
+      const snippetMatch = bounded.match(/class="result__snippet"[^>]*>([\\s\\S]*?)<\\//i);
+      results.push({ title: stripTags(titleHtml).slice(0, 180), url: href, snippet: stripTags(snippetMatch?.[1] || "").slice(0, 400) });
       if (results.length >= 5) break;
     }
     return { ok: true, query: clean, results };
