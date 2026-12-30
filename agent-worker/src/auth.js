@@ -31,7 +31,7 @@ export async function startGithubLogin(request, env) {
     return json({ error: "GitHub sign-in is not configured yet." }, 503);
   }
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  if (!await consumeRateLimit(env.DB, "oauth:" + await sha256(ip), 10, 3600)) {
+  if (!await consumeRateLimit(env.DB, "oauth:" + await sha256(ip), 30, 3600)) {
     return json({ error: "Sign-in limit reached. Try again later." }, 429);
   }
   const state = randomToken(32);
@@ -64,7 +64,7 @@ export async function startGoogleLogin(request, env) {
     return json({ error: "Google sign-in is not configured. Set the OAuth client credentials and authorized Google email." }, 503);
   }
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  if (!await consumeRateLimit(env.DB, "google-oauth:" + await sha256(ip), 10, 3600)) {
+  if (!await consumeRateLimit(env.DB, "google-oauth:" + await sha256(ip), 30, 3600)) {
     return json({ error: "Sign-in limit reached. Try again later." }, 429);
   }
   const state = randomToken(32);
