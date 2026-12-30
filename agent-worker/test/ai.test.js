@@ -162,3 +162,22 @@ test("Workers AI streaming assembles tool-call fragments", async () => {
   assert.equal(result.toolCalls[0].function.name, "web_search");
   assert.equal(result.toolCalls[0].function.arguments, '{"query":"latest"}');
 });
+
+
+test("aborting a streamed Workers AI response cancels the provider reader", async () => {
+  let cancelled = false;
+  const stream = new ReadableStream({
+    cancel() { cancelled = true; }
+  });
+  const env = {
+    WORKERS_AI_FREE_PLAN_CONFIRMED: "true",
+    DB: { prepare: () => ({ bind: () => ({ run: async () => ({ meta: { changes: 1 } }) }) }) },
+    AI: { run: async () => stream }
+  };
+  const abort = new AbortController();
+  const pending = completeStreaming(env, [{ role: "user", content: "Wait" }], [], null, 2400, null, abort.signal);
+  await new Promise(resolve => setImmediate(resolve));
+  abort.abort();
+  await assert.rejects(pending, { name: "AbortError" });
+  assert.equal(cancelled, true);
+});

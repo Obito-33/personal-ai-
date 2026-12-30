@@ -99,20 +99,38 @@ export default {
         const body = await readJson(request, 100_000);
         if (!body.ok) return withCors(json({ error: body.error }, body.status), request, env);
         const encoder = new TextEncoder();
+        const abortController = new AbortController();
+        let streamClosed = false;
         const stream = new ReadableStream({
           start(controller) {
-            const send = (event) => controller.enqueue(encoder.encode("data: " + JSON.stringify(event) + "\n\n"));
+            const send = (event) => {
+              if (streamClosed || abortController.signal.aborted) return;
+              try { controller.enqueue(encoder.encode("data: " + JSON.stringify(event) + "\n\n")); }
+              catch { streamClosed = true; abortController.abort(); }
+            };
             (async () => {
               try {
                 const memories = await listMemories(env, auth.userId, 12);
                 const reply = await createAssistantReply(env, body.value, memories, body.value.model || null, auth.userId,
-                  (content) => send({ type: "delta", content }));
+                  (content) => send({ type: "delta", content }), abortController.signal);
+                if (abortController.signal.aborted) return;
                 await recordAudit(env.DB, auth.userId, "assistant.chat", "workers-ai-stream");
                 send({ type: "done", reply, model: body.value.model || env.MODEL_NAME || DEFAULT_MODEL });
               } catch (error) {
-                send({ type: "error", error: error?.status >= 400 && error.status < 500 ? error.message : "GOLD could not complete this response. Please try again." });
-              } finally { controller.close(); }
+                if (!abortController.signal.aborted) {
+                  send({ type: "error", error: error?.status >= 400 && error.status < 500 ? error.message : "GOLD could not complete this response. Please try again." });
+                }
+              } finally {
+                if (!streamClosed) {
+                  streamClosed = true;
+                  try { controller.close(); } catch {}
+                }
+              }
             })();
+          },
+          cancel() {
+            streamClosed = true;
+            abortController.abort();
           }
         });
         return withCors(new Response(stream, { headers: {

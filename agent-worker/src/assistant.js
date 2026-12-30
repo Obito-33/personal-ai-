@@ -114,7 +114,7 @@ function availableTools(searchAvailable, personalAvailable) {
   );
 }
 
-export async function createAssistantReply(env, value, memories = [], requestedModel = null, userId = null, onChunk = null) {
+export async function createAssistantReply(env, value, memories = [], requestedModel = null, userId = null, onChunk = null, signal = null) {
   const validated = validateChatMessages(value);
   if (!validated.ok) {
     const error = new Error(validated.error);
@@ -141,7 +141,7 @@ export async function createAssistantReply(env, value, memories = [], requestedM
       round < MAX_TOOL_ROUNDS - 1 && userId
         ? availableTools(searchCalls < MAX_SEARCH_CALLS, personalToolCalls < MAX_PERSONAL_TOOL_CALLS)
         : [],
-      requestedModel, 2400, onChunk);
+      requestedModel, 2400, onChunk, signal);
     if (!result.toolCalls.length) {
       const reply = typeof result.content === "string" ? result.content.trim() : "";
       if (!reply) throw new Error("GOLD did not return a text response. Please try again.");

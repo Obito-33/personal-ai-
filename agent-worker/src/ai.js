@@ -133,7 +133,11 @@ export async function complete(env, messages, tools = [], requestedModel = null,
   endpoint.search = "";
   endpoint.hash = "";
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30_000);
+  let timedOut = false;
+  const abortFromCaller = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  signal?.addEventListener("abort", abortFromCaller, { once: true });
+  const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 30_000);
   try {
     const response = await fetch(endpoint, {
       method: "POST",
@@ -148,7 +152,8 @@ export async function complete(env, messages, tools = [], requestedModel = null,
     if (!response.ok) throw new Error(result?.error?.message || ("Model provider returned HTTP " + response.status + "."));
     return normalizeModelMessage(result);
   } catch (error) {
-    if (error?.name === "AbortError") throw new Error("The model request timed out after 30 seconds.");
+    if (signal?.aborted) throw error;
+    if (timedOut && error?.name === "AbortError") throw new Error("The model request timed out after 30 seconds.");
     throw error;
   } finally {
     clearTimeout(timeout);
@@ -156,13 +161,16 @@ export async function complete(env, messages, tools = [], requestedModel = null,
 }
 
 
-async function consumeChatEventStream(stream, onChunk = null) {
+async function consumeChatEventStream(stream, onChunk = null, signal = null) {
   if (!stream?.getReader) throw new Error("The model provider did not return a readable stream.");
   const reader = stream.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
   let content = "";
   const calls = new Map();
+  const cancelOnAbort = () => { reader.cancel().catch(() => {}); };
+  if (signal?.aborted) throw new DOMException("The operation was aborted.", "AbortError");
+  signal?.addEventListener("abort", cancelOnAbort, { once: true });
   const emit = (delta) => {
     if (typeof delta === "string" && delta) {
       content += delta;
@@ -207,11 +215,15 @@ async function consumeChatEventStream(stream, onChunk = null) {
       if (done) break;
     }
     if (buffer.trim()) consumeLine(buffer.trim());
-  } finally { reader.releaseLock(); }
+  } finally {
+    signal?.removeEventListener("abort", cancelOnAbort);
+    reader.releaseLock();
+  }
+  if (signal?.aborted) throw new DOMException("The operation was aborted.", "AbortError");
   return { content, toolCalls: [...calls.values()], finishReason: null };
 }
 
-export async function completeStreaming(env, messages, tools = [], requestedModel = null, maxOutputTokens = 2400, onChunk = null) {
+export async function completeStreaming(env, messages, tools = [], requestedModel = null, maxOutputTokens = 2400, onChunk = null, signal = null) {
   const provider = assertAIConfigured(env);
   const options = {
     messages, max_completion_tokens: maxOutputTokens, temperature: 0.2,
@@ -225,7 +237,7 @@ export async function completeStreaming(env, messages, tools = [], requestedMode
       await reserveFreeModelBudget(env, model, messages, tools, maxOutputTokens);
     }
     const stream = await env.AI.run(model, options);
-    if (stream && typeof stream.getReader === "function") return consumeChatEventStream(stream, onChunk);
+    if (stream && typeof stream.getReader === "function") return consumeChatEventStream(stream, onChunk, signal);
     return normalizeModelMessage(stream);
   }
   let endpoint;
@@ -246,11 +258,14 @@ export async function completeStreaming(env, messages, tools = [], requestedMode
       throw new Error(failure?.error?.message || ("Model provider returned HTTP " + response.status + "."));
     }
     if ((response.headers.get("content-type") || "").includes("text/event-stream")) {
-      return consumeChatEventStream(response.body, onChunk);
+      return consumeChatEventStream(response.body, onChunk, signal);
     }
     return normalizeModelMessage(await response.json());
   } catch (error) {
     if (error?.name === "AbortError") throw new Error("The model request timed out after 30 seconds.");
     throw error;
-  } finally { clearTimeout(timeout); }
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", abortFromCaller);
+  }
 }
