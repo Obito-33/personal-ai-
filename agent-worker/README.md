@@ -19,7 +19,7 @@ The repository also includes `.github/workflows/coding-agent-ci.yml`, which chec
 
 ## Not implemented yet
 
-The owner can approve a reviewed commit to main. The backend records the approval, creates the Git tree/commit against the pinned base SHA, updates main without force, and verifies the resulting commit and changed file SHAs. The owner must install the GitHub App with Contents: read and write for this endpoint to work. The agent can propose deletion and rename operations, and the UI renders line-level diffs and supports owner edits before approval. It still cannot run tests/builds for selected projects, execute repository code, or deploy. Assistant token streaming is not implemented. There is no isolated code runner. The existing root worker.js remains unchanged.
+The owner can approve a reviewed commit to main. The backend records the approval, creates the Git tree/commit against the pinned base SHA, updates main without force, and verifies the resulting commit and changed file SHAs. The owner must install the GitHub App with Contents: read and write for this endpoint to work. The agent can propose deletion and rename operations, and the UI renders line-level diffs and supports owner edits before approval. It still cannot run tests/builds for selected projects, execute repository code, or deploy. There is no isolated code runner. The existing root worker.js remains unchanged.
 
 ## Task progress API
 
@@ -27,7 +27,8 @@ The owner can approve a reviewed commit to main. The backend records the approva
 - Event IDs use monotonic SQLite row IDs. Reconnects resume from the browser's `Last-Event-ID` header or an explicit `after` cursor.
 - Each connection is bounded to 45 seconds; clients reconnect automatically. Task progress reads use a separate hourly rate budget.
 - Task records and events remain scoped to the authenticated owner. The coding workspace uses the stream and falls back to slower status polling when EventSource is unavailable.
-- This streams task progress, not model tokens. Assistant token-by-token streaming remains unimplemented.
+- `POST /api/chat/stream` sends authenticated assistant text deltas as SSE. Workers AI and OpenAI-compatible event streams are parsed; tool-call fragments are assembled before tool dispatch; the browser renders text incrementally and retains a JSON-route fallback for older API/browser support.
+- This is model response streaming, distinct from the task-progress stream above. It is not a promise of unlimited inference; existing daily free-AI budget guards still apply.
 
 ## Free-first configuration
 
@@ -81,4 +82,4 @@ Requires Node.js 20+:
 - node --check src/index.js
 - npx wrangler dev after preparing a local D1 binding and .dev.vars
 
-The Worker was deployed successfully in run #89 for code commit `d1d6ae9fdd4ea52dbd94b9071e5ad09275f9c322`; D1 migration and deployed `/health` checks passed. CI run #119 also passed. Documentation-only commits after that code commit do not trigger a Worker deployment. Re-check GitHub Actions after every future source change.
+The Worker was deployed successfully in run #92 for code commit `b2b66d3dd9df3c4f90de5c9b60e187248018227e`; D1 migration and deployed `/health` checks passed. CI run #122 also passed (79/79 Worker tests and 5/5 root API tests). Documentation-only commits after that code commit do not trigger a Worker deployment. Re-check GitHub Actions after every future source change.
