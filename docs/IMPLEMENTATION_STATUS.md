@@ -10,8 +10,8 @@ Audited code commit: `92884b52004d5d86900ab5f379fb5bb531ff20a7`
 | Area | Status | Current evidence and remaining work |
 | --- | --- | --- |
 | Branch policy | Verified | GitHub branch search returned only `main`. No alternate branch was created or used. |
-| CI | Passing | Latest Coding Agent CI run #137 completed successfully. Worker suite: 86/86 tests passed; root API suite: 5/5 passed. Syntax, PWA manifest/service-worker checks, published-versus-Worker asset parity, and stream-cancellation checks passed. |
-| Worker deployment | Passing | Latest Worker deploy run #107 completed successfully; D1 migration step passed and deployed `/health` returned `ok:true` and `aiReady:true`. This deployment includes authenticated task-progress SSE, assistant response streaming, and provider-stream cancellation on client disconnect. |
+| CI | Passing | Latest Coding Agent CI run #138 completed successfully. Worker suite: 86/86 tests passed; root API suite: 5/5 passed. Syntax, PWA manifest/service-worker checks, published-versus-Worker asset parity, and stream-cancellation checks passed. |
+| Worker deployment | Passing | Latest Worker deploy run #108 completed successfully; D1 migration step passed and deployed `/health` returned `ok:true` and `aiReady:true`. This deployment includes authenticated task-progress SSE, assistant response streaming, and provider-stream cancellation on client disconnect. |
 | Runtime AI readiness | Verified at deployment | Health response reported Workers AI, model `@cf/google/gemma-4-26b-a4b-it`, and `aiReady:true`. This confirms configuration/readiness, not unlimited capacity or unlimited usage. |
 | PWA asset integrity | Automated checks passing | CI verifies the manifest parses, the declared icon exists, every precached shell asset exists, API/auth paths bypass the cache, and all seven published/Worker mirrored asset pairs remain byte-identical. Real-device install and offline visual QA remain pending. |\n| Chat frontend | Implemented, visual QA pending | Chat UI, local chat history, rename/delete/search, Markdown/code rendering, copy, bounded text attachments, usage/settings areas, model/provider readiness display, and mobile responsive CSS exist. Automated asset parity is passing; no live browser/mobile visual test was performed in this audit. |
 | Voice | Partial/implemented in browser | Browser speech input and assistant read-aloud are present where supported. This is not a native always-on voice assistant. |
@@ -43,10 +43,10 @@ Audited code commit: `92884b52004d5d86900ab5f379fb5bb531ff20a7`
 ## Latest verification evidence
 
 - Latest audited code commit: `92884b52004d5d86900ab5f379fb5bb531ff20a7` — coding workspace repository picker, explicit workspace entry point, root/Worker asset synchronization, and newline rendering cleanup.
-- Coding Agent CI run #137: success.
+- Coding Agent CI run #138: success.
 - Worker test suite: 86 passed, 0 failed.
-- Root API test suite: 5 passed, 0 failed.\n- GitHub Pages deployment run #247: success.
-- Worker deploy run #107: success; D1 migration step and deployed API health check passed.
+- Root API test suite: 5 passed, 0 failed.\n- GitHub Pages deployment run #251: success.
+- Worker deploy run #108: success; D1 migration step and deployed API health check passed.
 - Remote D1 migration step: `No migrations to apply`.
 - Deployed Worker health check: `{"ok":true,"service":"jesustyson-coding-agent-api","provider":"workers-ai","model":"@cf/google/gemma-4-26b-a4b-it","aiReady":true}`.
 - GitHub branch search: only `main`.
