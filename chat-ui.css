@@ -5,3 +5,5 @@
 
 /* Keep the repository workspace closed until the user opens a coding task. */
 .legacy-workspace[hidden]{display:none!important}
+
+.legacy-workspace #repository-picker{display:block;width:100%;margin:8px 0 14px;padding:13px 14px;border:1px solid #454b5c;border-radius:10px;background:#181818;color:#eee;font:inherit;min-height:48px}.legacy-workspace #repository-picker:disabled{opacity:.7}
