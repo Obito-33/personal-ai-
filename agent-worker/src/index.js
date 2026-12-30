@@ -30,7 +30,8 @@ function errorResponse(error) {
     return json({ error: "GitHub rate limit reached. Please retry after the reset time." }, 429);
   }
   if (error?.status === 401) return json({ error: "GitHub App authorization expired. Check the App installation." }, 502);
-  return json({ error: error?.message || "The request could not be completed." }, error?.status >= 400 && error.status < 500 ? error.status : 502);
+  const clientError = Number.isInteger(error?.status) && error.status >= 400 && error.status < 500;
+  return json({ error: clientError && typeof error.message === "string" ? error.message : "The request could not be completed. Please try again." }, clientError ? error.status : 502);
 }
 
 async function cleanup(db) {
