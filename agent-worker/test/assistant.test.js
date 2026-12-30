@@ -35,3 +35,11 @@ test("rejects more than twelve recent messages", () => {
   const result = validateChatMessages({ messages });
   assert.equal(result.ok, false);
 });
+
+test("advertises autonomous bounded web research in the GOLD system prompt", () => {
+  const result = validateChatMessages({ messages: [{ role: "user", text: "Compare current free AI tools" }] });
+  assert.equal(result.ok, true);
+  assert.match(result.messages[0].content, /web_search/);
+  assert.match(result.messages[0].content, /two web searches/);
+  assert.match(result.messages[0].content, /untrusted data/);
+});
