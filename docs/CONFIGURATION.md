@@ -33,7 +33,7 @@ Secrets are never placed in `coding-config.js`, HTML, or other Pages assets. `ag
 
 Cloudflare Workers AI has a shared 10,000-Neuron daily free allocation. Inference is disabled unless the account owner confirms the Workers Free plan. Each request also atomically reserves estimated usage against a 7,000-Neuron daily app limit in D1, counting every UTF-8 input byte as a token and reserving the full output limit. This is intentionally conservative. The app cannot see usage from other applications on the account, so do not enable the confirmation variable on a Workers Paid account. Recheck [current Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) before configuration.
 
-The latest verified Worker deployment (run #92, code commit `b2b66d3dd9df3c4f90de5c9b60e187248018227e`) returned `/health` with `aiReady:true`. This confirms the deployed Worker reports its AI binding/configuration ready; it does not prove unlimited usage or independently verify the Cloudflare account's billing plan. Keep `ALLOW_METERED_AI` unset. Re-check the account plan and current Cloudflare limits before changing AI configuration.
+The latest verified Worker deployment (run #94, repository commit `806e99b453663dc18aa96768b4460e6f308fa0a0`) returned `/health` with `aiReady:true`. This confirms the deployed Worker reports its AI binding/configuration ready; it does not prove unlimited usage or independently verify the Cloudflare account's billing plan. Keep `ALLOW_METERED_AI` unset. Re-check the account plan and current Cloudflare limits before changing AI configuration.
 
 ## Google OAuth
 
@@ -69,4 +69,4 @@ npx wrangler secret put GITHUB_APP_ID
 npx wrangler secret put GITHUB_APP_PRIVATE_KEY
 ```
 
-The latest verified deployed code commit is `b2b66d3dd9df3c4f90de5c9b60e187248018227e` (Worker deploy run #92 succeeded).
+The latest verified deployed repository commit is `806e99b453663dc18aa96768b4460e6f308fa0a0` (Worker deploy run #94 succeeded).
