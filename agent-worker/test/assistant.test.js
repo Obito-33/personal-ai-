@@ -51,6 +51,8 @@ test("GOLD system prompt gates personal memory and reminder actions", () => {
   assert.match(result.messages[0].content, /clearly asks to be reminded/);
   assert.match(result.messages[0].content, /never invent a due date or time/);
   assert.match(result.messages[0].content, /Never save sensitive credentials or secrets/);
+  assert.match(result.messages[0].content, /Delete a memory only when the user explicitly asks/);
+  assert.match(result.messages[0].content, /complete or delete a reminder only when explicitly requested/);
 });
 
 test("GOLD returns personal tool results under the exact requested tool name", async () => {
