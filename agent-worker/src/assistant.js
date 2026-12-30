@@ -168,7 +168,7 @@ export async function createAssistantReply(env, value, memories = [], requestedM
       }
       const toolMessage = {
         role: "tool",
-        name: name === "web_search" ? "web_search" : "unknown_tool",
+        name: ["web_search", "save_memory", "list_memories", "create_reminder", "list_reminders"].includes(name) ? name : "unknown_tool",
         content: JSON.stringify(toolResult)
       };
       if (call.id) toolMessage.tool_call_id = call.id;
