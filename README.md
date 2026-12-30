@@ -14,7 +14,7 @@ This is an integrated personal-assistant and coding-agent foundation, not an unr
 
 ## Audit and verification
 
-Audit refreshed 2026-12-30. The latest audited commit is `36aacaef38beddaafb5f44a42eb40fa8399e9320` on `main`. CI passed 69/69 Worker tests and 5/5 root API tests. The Worker deployment passed; remote D1 reported no pending migrations; deployed `/health` returned `ok:true` and `aiReady:true`. The latest audit estimates the product at 60% complete against the broader requested scope; see [implementation status](docs/IMPLEMENTATION_STATUS.md) for the feature-by-feature evidence and blockers.
+Audit refreshed 2026-12-30. The latest audited code commit is `d1d6ae9fdd4ea52dbd94b9071e5ad09275f9c322` on `main`. CI run #119 passed 76/76 Worker tests and 5/5 root API tests. Worker deployment run #89 passed, including D1 migration and deployed `/health` (`ok:true`, `aiReady:true`). The latest audit estimates the product at 61% complete against the broader requested scope; see [implementation status](docs/IMPLEMENTATION_STATUS.md) for the feature-by-feature evidence and blockers.
 
 This verification does not mean Google sign-in, Android visual QA, native automation, arbitrary repository execution, or third-party deployment integrations have been completed. Workers AI and other free-tier quotas are finite and account-shared.
 
