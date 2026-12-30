@@ -10,6 +10,7 @@
   const connectionCopy = document.getElementById("connection-copy");
   const connectionStatus = document.getElementById("connection-status");
   const repositoryUrl = document.getElementById("repository-url");
+  const repositoryPicker = document.getElementById("repository-picker");
   const inspect = document.getElementById("inspect-repository");
   const repoStatus = document.getElementById("repo-status");
   const repoDetails = document.getElementById("repo-details");
@@ -105,15 +106,33 @@
       const data = await request("/api/repositories");
       const options = document.getElementById("repository-options");
       options.replaceChildren();
+      repositoryPicker.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Select a repository…";
+      repositoryPicker.append(placeholder);
       for (const repo of data.repositories || []) {
+        const url = "https://github.com/" + repo.fullName;
+        const label = (repo.private ? "Private · " : "Public · ") + repo.fullName;
         const option = document.createElement("option");
-        option.value = "https://github.com/" + repo.fullName;
-        option.label = (repo.private ? "Private · " : "Public · ") + repo.fullName;
+        option.value = url;
+        option.label = label;
         options.append(option);
+        const choice = document.createElement("option");
+        choice.value = url;
+        choice.textContent = label;
+        repositoryPicker.append(choice);
       }
-      if (!options.children.length) repoStatus.textContent = "No repositories are installed for this GitHub App yet.";
+      repositoryPicker.disabled = !signedIn || !(data.repositories || []).length;
+      if (!options.children.length) repoStatus.textContent = "No repositories are installed for this GitHub App yet. Check which repositories the GitHub App can access.";
     } catch (error) {
-      repoStatus.textContent = error.message;
+      repositoryPicker.replaceChildren();
+      const failed = document.createElement("option");
+      failed.value = "";
+      failed.textContent = "Could not load repositories — paste a URL below";
+      repositoryPicker.append(failed);
+      repositoryPicker.disabled = true;
+      repoStatus.textContent = "Repository list unavailable: " + error.message + " You can still paste an authorized repository URL below.";
     }
   }
 
@@ -499,6 +518,7 @@
       await request("/auth/logout", { method: "POST" });
       signedIn = false;
       repositoryUrl.disabled = true;
+      repositoryPicker.disabled = true;
       inspect.disabled = true;
       task.disabled = true;
       start.disabled = true;
@@ -521,7 +541,14 @@
     }
   });
 
-  repositoryUrl.addEventListener("input", updateStartButton);
+  repositoryPicker.addEventListener("change", () => {
+    if (repositoryPicker.value) repositoryUrl.value = repositoryPicker.value;
+    updateStartButton();
+  });
+  repositoryUrl.addEventListener("input", () => {
+    if (repositoryPicker.value && repositoryPicker.value !== repositoryUrl.value) repositoryPicker.value = "";
+    updateStartButton();
+  });
 
   inspect.addEventListener("click", async () => {
     if (!signedIn || !repositoryUrl.value.trim()) {
