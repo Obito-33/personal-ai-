@@ -310,7 +310,7 @@
             chats = [...local.values()].slice(-50);
             for (const chat of chats) scheduleRemoteSave(chat);
             persist(); renderHistory(); updateUsage();
-            $("profileState").textContent = "Signed in · syncing conversations";
+            $("profileState").textContent = "Signed in · syncing conversations";\n            if ("Notification" in window && Notification.permission === "granted") startReminderPolling();
           } catch { $("profileState").textContent = "Signed in · conversation sync unavailable"; }
         }
       } catch { signedIn = false; }
@@ -440,8 +440,38 @@
     setTimeout(() => observer.disconnect(), 15 * 60 * 1000);
   }
 
-    async function handleGoldCommand(command) {
-    const match = command.trim().match(/^\/(remember|memories|forget|remind|reminders|done|search|image)(?:\s+([\s\S]*))?$/i);
+    let reminderPollTimer = null;
+  async function pollDueReminders() {
+    if (!signedIn || !("Notification" in window) || Notification.permission !== "granted") return;
+    try {
+      const result = await apiRequest("/api/reminders");
+      let sent = [];
+      try { sent = JSON.parse(localStorage.getItem("jt-reminders-notified") || "[]"); } catch {}
+      const sentSet = new Set(sent);
+      const now = Math.floor(Date.now() / 1000);
+      for (const item of result.reminders || []) {
+        if (item.status !== "due" && item.due_at > now) continue;
+        if (sentSet.has(item.reminder_id)) continue;
+        const title = "GOLD reminder";
+        const options = { body: item.title, tag: item.reminder_id, icon: "./gold-icon.svg" };
+        try {
+          const registration = await navigator.serviceWorker?.ready;
+          if (registration?.showNotification) await registration.showNotification(title, options);
+          else new Notification(title, options);
+          sentSet.add(item.reminder_id);
+        } catch {}
+      }
+      localStorage.setItem("jt-reminders-notified", JSON.stringify([...sentSet].slice(-200)));
+    } catch {}
+  }
+  function startReminderPolling() {
+    if (reminderPollTimer) return;
+    reminderPollTimer = window.setInterval(pollDueReminders, 60_000);
+    pollDueReminders();
+  }
+
+  async function handleGoldCommand(command) {
+    const match = command.trim().match(/^\/(remember|memories|forget|remind|reminders|done|search|image|notifications|help)(?:\s+([\s\S]*))?$/i);
     if (!match) return false;
     const name = match[1].toLowerCase(), arg = (match[2] || "").trim();
     const show = text => { addMessage("assistant", text); active.push({ role: "assistant", text }); save(); };
@@ -473,6 +503,13 @@
         if (!arg) { show("Usage: /search your query"); return true; }
         const r = await apiRequest("/api/search", { method: "POST", body: JSON.stringify({ query: arg }) });
         show(r.results.length ? "Web results for: " + arg + "\n" + r.results.map((x,i) => (i+1) + ". " + x.title + "\n" + x.url + (x.snippet ? "\n" + x.snippet : "")).join("\n\n") : "No search results found for: " + arg);
+      } else if (name === "notifications") {
+        if (!("Notification" in window)) { show("This browser does not support notifications."); return true; }
+        const permission = await Notification.requestPermission();
+        if (permission === "granted") { show("GOLD reminders notifications enabled while this app is open."); await pollDueReminders(); startReminderPolling(); }
+        else show("Notifications were not enabled. Allow notifications in your browser settings and try again.");
+      } else if (name === "help") {
+        show("GOLD commands:\n/remember text · /memories · /forget UUID\n/remind YYYY-MM-DD HH:mm | title · /reminders · /done UUID\n/search query · /image prompt · /notifications");
       } else if (name === "image") {
         if (!arg) { show("Usage: /image describe the image you want"); return true; }
         const r = await apiRequest("/api/images", { method: "POST", body: JSON.stringify({ prompt: arg }) });
