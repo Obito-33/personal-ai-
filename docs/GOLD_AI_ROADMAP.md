@@ -21,7 +21,7 @@
 - `/reminders` — list reminders.
 - `/done UUID` — complete a reminder.
 - `/search query` — live web search.
-- `/image prompt` — generate an image.
+- `/image prompt` — generate an image.\n- `/notifications` — enable browser reminder notifications while the app is open.\n- `/help` — show command help.
 
 ## Still needs separate trusted device installation or owner action
 - Windows computer use: local signed companion, screen-capture permission, app-scoped input, visible stop control and explicit approval.

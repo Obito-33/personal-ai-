@@ -310,7 +310,8 @@
             chats = [...local.values()].slice(-50);
             for (const chat of chats) scheduleRemoteSave(chat);
             persist(); renderHistory(); updateUsage();
-            $("profileState").textContent = "Signed in · syncing conversations";\n            if ("Notification" in window && Notification.permission === "granted") startReminderPolling();
+            $("profileState").textContent = "Signed in · syncing conversations";
+            if ("Notification" in window && Notification.permission === "granted") startReminderPolling();
           } catch { $("profileState").textContent = "Signed in · conversation sync unavailable"; }
         }
       } catch { signedIn = false; }
