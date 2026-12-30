@@ -33,7 +33,7 @@ Secrets are never placed in `coding-config.js`, HTML, or other Pages assets. `ag
 
 Cloudflare Workers AI has a shared 10,000-Neuron daily free allocation. Inference is disabled unless the account owner confirms the Workers Free plan. Each request also atomically reserves estimated usage against a 7,000-Neuron daily app limit in D1, counting every UTF-8 input byte as a token and reserving the full output limit. This is intentionally conservative. The app cannot see usage from other applications on the account, so do not enable the confirmation variable on a Workers Paid account. Recheck [current Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) before configuration.
 
-The latest verified Worker deployment (run #97, repository commit `2132373b910aecc87deb2e17d9574e30d26fa688`) returned `/health` with `aiReady:true`. This confirms the deployed Worker reports its AI binding/configuration ready; it does not prove unlimited usage or independently verify the Cloudflare account's billing plan. Keep `ALLOW_METERED_AI` unset. Re-check the account plan and current Cloudflare limits before changing AI configuration.
+The latest verified Worker deployment (run #108, repository code commit `92884b52004d5d86900ab5f379fb5bb531ff20a7`) returned `/health` with `aiReady:true`. This confirms the deployed Worker reports its AI binding/configuration ready; it does not prove unlimited usage or independently verify the Cloudflare account's billing plan. Keep `ALLOW_METERED_AI` unset. Re-check the account plan and current Cloudflare limits before changing AI configuration.
 
 ## Google OAuth
 
@@ -69,4 +69,4 @@ npx wrangler secret put GITHUB_APP_ID
 npx wrangler secret put GITHUB_APP_PRIVATE_KEY
 ```
 
-The latest verified deployed repository commit is `2132373b910aecc87deb2e17d9574e30d26fa688` (Worker deploy run #97 succeeded).
+The latest verified deployed Worker code commit is `92884b52004d5d86900ab5f379fb5bb531ff20a7` (Worker deploy run #108 succeeded). Documentation-only commits may be newer and trigger a Pages deployment without changing Worker code.
