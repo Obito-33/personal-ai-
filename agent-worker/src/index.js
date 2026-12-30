@@ -94,7 +94,7 @@ export default {
         if (!body.ok) return withCors(json({ error: body.error }, body.status), request, env);
         try {
           const memories = await listMemories(env, auth.userId, 12);
-          const reply = await createAssistantReply(env, body.value, memories, body.value.model || null);
+          const reply = await createAssistantReply(env, body.value, memories, body.value.model || null, auth.userId);
           await recordAudit(env.DB, auth.userId, "assistant.chat", "workers-ai");
           return withCors(json({ reply, model: body.value.model || env.MODEL_NAME || DEFAULT_MODEL }), request, env);
         } catch (error) { return withCors(errorResponse(error), request, env); }
