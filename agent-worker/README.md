@@ -82,4 +82,4 @@ Requires Node.js 20+:
 - node --check src/index.js
 - npx wrangler dev after preparing a local D1 binding and .dev.vars
 
-The Worker was deployed successfully in run #97 for repository commit `2132373b910aecc87deb2e17d9574e30d26fa688`; D1 migration and deployed `/health` checks passed. CI run #127 also passed (85/85 Worker tests and 5/5 root API tests). GitHub Pages deployment run #224 also succeeded. Documentation-only commits after that code commit do not trigger a Worker deployment. Re-check GitHub Actions after every future source change.
+The Worker was deployed successfully in run #108 for repository commit `7f9216da0584f14f7c8cf896f1c791449e1c07f8`; D1 migration and deployed `/health` checks passed. CI run #138 also passed (86/86 Worker tests and 5/5 root API tests). GitHub Pages deployment run #253 succeeded for the documentation update. Documentation-only commits after that code commit do not trigger a Worker deployment. Re-check GitHub Actions after every future source change.
