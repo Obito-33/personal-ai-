@@ -41,9 +41,9 @@
 
 ## Autonomous research update — 2026-12-30
 
-- The chat orchestration exposes server-side `web_search`, `save_memory`, `list_memories`, `create_reminder`, and `list_reminders` tools. Search uses the existing authenticated, rate-limited service; personal actions use the authenticated user's own D1 records.
+- The chat orchestration exposes server-side `web_search`, `save_memory`, `list_memories`, `delete_memory`, `create_reminder`, `list_reminders`, `complete_reminder`, and `delete_reminder` tools. Search uses the existing authenticated, rate-limited service; personal actions use the authenticated user's own D1 records.
 - Search is bounded to two calls per turn and four model/tool rounds. Search output is passed back as untrusted data; URLs are validated by the existing search service.
 - The authenticated user ID is passed from the chat route into the orchestrator so the existing per-user daily search quota is enforced.
 - Added a regression test for the system-prompt research policy. GitHub Actions CI and Worker deployment are triggered by the commits; verify their final conclusions before claiming the updated Worker is live.
-- Memory writes require an explicit user request to remember/save; reminder creation requires a clear request and unambiguous date/time. Sensitive credentials must never be saved. Personal tool calls are capped at four per turn.
+- Memory writes require an explicit user request to remember/save; reminder creation requires a clear request and unambiguous date/time. Sensitive credentials must never be saved. Memory deletion, reminder completion, and reminder deletion require explicit user intent and exact IDs. Personal tool calls are capped at four per turn.
 - This is bounded web research and personal-data assistance, not general-purpose browser interaction, account creation, or computer control.
