@@ -27,7 +27,7 @@ The owner can approve a reviewed commit to main. The backend records the approva
 - Event IDs use monotonic SQLite row IDs. Reconnects resume from the browser's `Last-Event-ID` header or an explicit `after` cursor.
 - Each connection is bounded to 45 seconds; clients reconnect automatically. Task progress reads use a separate hourly rate budget.
 - Task records and events remain scoped to the authenticated owner. The coding workspace uses the stream and falls back to slower status polling when EventSource is unavailable.
-- `POST /api/chat/stream` sends authenticated assistant text deltas as SSE. Workers AI and OpenAI-compatible event streams are parsed; tool-call fragments are assembled before tool dispatch; the browser renders text incrementally and retains a JSON-route fallback for older API/browser support.
+- `POST /api/chat/stream` sends authenticated assistant text deltas as SSE. Workers AI and OpenAI-compatible event streams are parsed; tool-call fragments are assembled before tool dispatch; the browser renders text incrementally and retains a JSON-route fallback for older API/browser support. Client disconnects cancel the provider stream; pre-aborted requests do not leak reader locks.
 - This is model response streaming, distinct from the task-progress stream above. It is not a promise of unlimited inference; existing daily free-AI budget guards still apply.
 
 ## Free-first configuration
@@ -82,4 +82,4 @@ Requires Node.js 20+:
 - node --check src/index.js
 - npx wrangler dev after preparing a local D1 binding and .dev.vars
 
-The Worker was deployed successfully in run #94 for repository commit `806e99b453663dc18aa96768b4460e6f308fa0a0`; D1 migration and deployed `/health` checks passed. CI run #124 also passed (83/83 Worker tests and 5/5 root API tests). GitHub Pages deployment run #218 also succeeded. Documentation-only commits after that code commit do not trigger a Worker deployment. Re-check GitHub Actions after every future source change.
+The Worker was deployed successfully in run #97 for repository commit `2132373b910aecc87deb2e17d9574e30d26fa688`; D1 migration and deployed `/health` checks passed. CI run #127 also passed (85/85 Worker tests and 5/5 root API tests). GitHub Pages deployment run #224 also succeeded. Documentation-only commits after that code commit do not trigger a Worker deployment. Re-check GitHub Actions after every future source change.
