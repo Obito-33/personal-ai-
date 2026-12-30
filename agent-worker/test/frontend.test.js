@@ -13,7 +13,8 @@ test("published chat and coding assets stay identical to Worker-served copies", 
     ["coding-config.js", "agent-worker/public/coding-config.js"],
     ["chat-ui.css", "agent-worker/public/chat-ui.css"],
     ["coding.css", "agent-worker/public/coding.css"],
-    ["index.html", "agent-worker/public/index.html"]
+    ["index.html", "agent-worker/public/index.html"],
+    ["coding.html", "agent-worker/public/coding.html"]
   ];
   for (const [published, workerCopy] of pairs) {
     assert.equal(await readRoot(published), await readRoot(workerCopy), published + " must match the Worker copy");
@@ -50,4 +51,12 @@ test("published HTML references the manifest and all required application script
   for (const path of ["manifest.webmanifest", "coding.css", "chat-ui.css", "coding-config.js", "coding.js", "chat-ui.js"]) {
     assert.ok(html.includes(path), "index.html must reference " + path);
   }
+});
+
+
+test("coding workspace has a real installed-repository picker and clean HTML head", async () => {
+  const html = await readRoot("coding.html");
+  assert.match(html, /id="repository-picker"/);
+  assert.match(html, /for="repository-picker"/);
+  assert.doesNotMatch(html, /\\\\n/);
 });
