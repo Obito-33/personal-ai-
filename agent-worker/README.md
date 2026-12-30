@@ -15,7 +15,7 @@ A separate Cloudflare Worker API for the GitHub Pages coding workspace. The fron
 - Scheduled cleanup for expired sessions and old audit records.
 - Tests for allowlisting, request/origin checks, path traversal, model cost guards, workspace assets, PWA manifest/service-worker integrity, and byte-identical root/Worker frontend assets.
 
-The repository also includes `.github/workflows/coding-agent-ci.yml`, which checks the coding-agent source syntax and runs its own unit tests on changes. This CI is not a test runner for arbitrary selected repositories.
+The repository also includes `.github/workflows/coding-agent-ci.yml`, which checks the coding-agent source syntax and runs its own unit tests on changes. This CI is not a test runner for arbitrary selected repositories. Latest CI run #137 passed 86/86 Worker tests and 5/5 root API tests; Worker deploy #107 and Pages deploy #247 also succeeded for commit `92884b52004d5d86900ab5f379fb5bb531ff20a7`.
 
 ## Not implemented yet
 
