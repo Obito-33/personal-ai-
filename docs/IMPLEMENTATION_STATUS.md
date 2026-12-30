@@ -38,7 +38,7 @@ Audited code commit: `d1d6ae9fdd4ea52dbd94b9071e5ad09275f9c322`
 
 ## Overall completion estimate
 
-**61% complete / 39% remaining** — updated conservatively after the authenticated, deployed task-progress stream was added. This is a product-scope estimate, not a test pass rate. This is a product-scope estimate, not a test pass rate. Core chat, personal tools, bounded research, image generation, screen analysis, PWA foundation, repository inspection, reviewable changes, approval-gated main commits, persistence, CI, and Worker deployment are present. The remaining work is substantial: verified real-user authentication and device QA, safe isolated execution, streaming, deployment integrations, native device automation, and push delivery.
+**61% complete / 39% remaining** — updated conservatively after the authenticated, deployed task-progress stream was added. This is a product-scope estimate, not a test pass rate. Core chat, personal tools, bounded research, image generation, screen analysis, PWA foundation, repository inspection, reviewable changes, approval-gated main commits, persistence, CI, and Worker deployment are present. The remaining work is substantial: verified real-user authentication and device QA, safe isolated execution, streaming, deployment integrations, native device automation, and push delivery.
 
 ## Latest verification evidence
 
