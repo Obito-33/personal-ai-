@@ -6,7 +6,7 @@ import { DEFAULT_MODEL, assertAIConfigured } from "./ai.js";
 import { createAssistantReply } from "./assistant.js";
 import { deleteConversation, listConversations, saveConversation } from "./conversations.js";
 import { addMemory, deleteMemory, listMemories, addReminder, listReminders, completeReminder, deleteReminder, markDueReminders } from "./personal.js";
-import { searchWeb, generateImage } from "./tools.js";
+import { searchWeb, generateImage, analyzeScreenshot } from "./tools.js";
 import { approveAndCommitTask } from "./commits.js";
 import {
   finishGithubLogin, finishGoogleLogin, logout, requireSession,
@@ -98,6 +98,14 @@ export default {
           await recordAudit(env.DB, auth.userId, "assistant.chat", "workers-ai");
           return withCors(json({ reply, model: body.value.model || env.MODEL_NAME || DEFAULT_MODEL }), request, env);
         } catch (error) { return withCors(errorResponse(error), request, env); }
+      }
+      if (url.pathname === "/api/vision" && request.method === "POST") {
+        if (request.headers.get("Origin") !== new URL(env.FRONTEND_URL).origin) return withCors(json({ error: "A same-origin request is required." }, 403), request, env);
+        const body = await readJson(request, 1_800_000);
+        if (!body.ok) return withCors(json({ error: body.error }, body.status), request, env);
+        const result = await analyzeScreenshot(env, auth.userId, body.value.prompt, body.value.image);
+        if (result.ok) { await recordAudit(env.DB, auth.userId, "assistant.screen_analyzed", "user-selected screenshot"); return withCors(json({ reply: result.reply }), request, env); }
+        return withCors(json({ error: result.error }, result.status), request, env);
       }
       if (url.pathname === "/api/search" && request.method === "POST") {
         if (request.headers.get("Origin") !== new URL(env.FRONTEND_URL).origin) return withCors(json({ error: "A same-origin request is required." }, 403), request, env);

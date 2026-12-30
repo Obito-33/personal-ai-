@@ -1,11 +1,9 @@
 export const DEFAULT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const FREE_MODELS = new Set([
   DEFAULT_MODEL,
-  "@cf/nvidia/nemotron-3-120b-a12b"
 ]);
 const FREE_MODEL_NEURONS_PER_MILLION = Object.freeze({
   "@cf/google/gemma-4-26b-a4b-it": { input: 9_091, output: 27_273 },
-  "@cf/nvidia/nemotron-3-120b-a12b": { input: 45_455, output: 136_364 }
 });
 const FREE_DAILY_NEURON_LIMIT = 7_000;
 
@@ -42,7 +40,15 @@ async function reserveFreeModelBudget(env, model, messages, tools, maxOutputToke
   const rates = FREE_MODEL_NEURONS_PER_MILLION[model];
   if (!rates) throw configError("This model has no reviewed free-usage budget. AI inference is blocked.");
   if (!env.DB) throw configError("D1 is required to track the daily free AI limit. Inference is blocked.");
-  const inputBytes = new TextEncoder().encode(JSON.stringify({ messages, tools })).byteLength;
+  const imageCount = messages.reduce((count, message) => count + (Array.isArray(message.content)
+    ? message.content.filter(part => part?.type === "image_url").length : 0), 0);
+  const budgetMessages = messages.map(message => ({
+    ...message,
+    content: Array.isArray(message.content) ? message.content.map(part =>
+      part?.type === "image_url" ? { type: "image_url", image_url: { url: "[image]" } } : part
+    ) : message.content
+  }));
+  const inputBytes = new TextEncoder().encode(JSON.stringify({ messages: budgetMessages, tools })).byteLength + imageCount * 4_096;
   // Count every UTF-8 input byte as a token and reserve the full output ceiling.
   // This deliberately overestimates typical tokenizer usage.
   const estimatedNeurons = Math.ceil(inputBytes * rates.input / 1_000_000) +
@@ -99,11 +105,11 @@ export function assertAIConfigured(env) {
   return provider;
 }
 
-export async function complete(env, messages, tools = [], requestedModel = null) {
+export async function complete(env, messages, tools = [], requestedModel = null, maxOutputTokens = 2400) {
   const provider = assertAIConfigured(env);
   const options = {
     messages,
-    max_completion_tokens: 2400,
+    max_completion_tokens: maxOutputTokens,
     temperature: 0.2,
     store: false,
     ...(provider === "workers-ai" ? { chat_template_kwargs: { enable_thinking: false } } : {}),

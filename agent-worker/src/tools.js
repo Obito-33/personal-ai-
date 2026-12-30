@@ -1,3 +1,5 @@
+import { complete, DEFAULT_MODEL } from "./ai.js";
+
 function decodeHtml(value) {
   return String(value || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
@@ -59,4 +61,23 @@ export async function generateImage(env, userId, prompt) {
     if (typeof result?.image !== "string" || result.image.length < 100) throw new Error("Image provider returned an invalid image.");
     return { ok: true, dataURI: "data:image/jpeg;base64," + result.image };
   } catch (error) { return { ok: false, status: 502, error: error.message || "Image generation failed. Check Workers AI availability and free quota." }; }
+}
+
+export async function analyzeScreenshot(env, userId, prompt, image) {
+  const clean = typeof prompt === "string" ? prompt.trim().slice(0, 500) : "";
+  if (typeof image !== "string" || image.length > 1_500_000 ||
+      !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image)) {
+    return { ok: false, status: 400, error: "Send one compressed JPEG, PNG or WebP screenshot (maximum 1.5 MB)." };
+  }
+  if (!await reserveDaily(env, userId, "gold-vision", 2)) return { ok: false, status: 429, error: "Daily screen-analysis limit reached (2). Try again tomorrow." };
+  try {
+    const result = await complete(env, [
+      { role: "system", content: "You are GOLD's visual screen guide. Analyze only the user-selected screenshot. Explain visible UI, errors and next steps clearly. Do not claim to click, type, control the device or perform actions. Do not transcribe or expose passwords, authentication codes, payment details or other secrets; if such data is visible, warn the user and avoid repeating it." },
+      { role: "user", content: [
+        { type: "text", text: clean || "Describe this screen and guide me through the next safe step." },
+        { type: "image_url", image_url: { url: image, detail: "auto" } }
+      ] }
+    ], [], DEFAULT_MODEL, 500);
+    return { ok: true, reply: result.content || "I could not interpret this screenshot clearly." };
+  } catch (error) { return { ok: false, status: error.status || 502, error: error.message || "Screen analysis failed." }; }
 }
