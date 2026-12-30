@@ -38,10 +38,10 @@ test("workspace exposes only explicit pending-edit review controls", async () =>
   assert.match(script, /change\.updated_content/);
 });
 
-test("MUSE Phase 1 provides general chat while keeping repository coding optional", async () => {
+test("GOLD Phase 1 provides general chat while keeping repository coding optional", async () => {
   const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
   const chat = await readFile(new URL("../../chat-ui.js", import.meta.url), "utf8");
-  assert.match(html, /JESUSTYSON MUSE AI/);
+  assert.match(html, /JESUSTYSON GOLD AI/);
   assert.match(html, /GitHub repository \(optional/);
   assert.match(chat, /apiRequest\("\/api\/chat"/);
   assert.match(chat, /const repo = \$\("chatRepo"\)\.value\.trim\(\)/);
