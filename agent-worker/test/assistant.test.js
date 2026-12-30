@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateChatMessages } from "../src/assistant.js";
+import { createAssistantReply, validateChatMessages } from "../src/assistant.js";
 
 test("accepts a user message and adds the GOLD system prompt", () => {
   const result = validateChatMessages({ messages: [{ role: "user", text: "Vanakkam GOLD" }] });
@@ -51,4 +51,47 @@ test("GOLD system prompt gates personal memory and reminder actions", () => {
   assert.match(result.messages[0].content, /clearly asks to be reminded/);
   assert.match(result.messages[0].content, /never invent a due date or time/);
   assert.match(result.messages[0].content, /Never save sensitive credentials or secrets/);
+});
+
+test("GOLD returns personal tool results under the exact requested tool name", async () => {
+  const seen = [];
+  let calls = 0;
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...values) {
+          return {
+            async run() {
+              if (sql.includes("INSERT INTO personal_memories")) return { meta: { changes: 1 } };
+              return { meta: { changes: 1 } };
+            },
+            async first() { return { total: 0 }; },
+            async all() { return { results: [] }; }
+          };
+        }
+      };
+    }
+  };
+  const env = {
+    WORKERS_AI_FREE_PLAN_CONFIRMED: "true",
+    DB,
+    AI: { async run(model, options) {
+      calls++;
+      seen.push(options.messages);
+      if (calls === 1) return { choices: [{ message: {
+        content: "",
+        tool_calls: [{ id: "call-save-1", type: "function", function: {
+          name: "save_memory", arguments: JSON.stringify({ content: "Prefers concise Tamil explanations." })
+        } }]
+      } }] };
+      return { choices: [{ message: { content: "Saved your memory.", tool_calls: [] } }] };
+    } }
+  };
+  const reply = await createAssistantReply(env, {
+    messages: [{ role: "user", text: "Remember that I prefer concise Tamil explanations." }]
+  }, [], null, "owner-1");
+  assert.equal(reply, "Saved your memory.");
+  const toolReply = seen[1].find(message => message.role === "tool");
+  assert.equal(toolReply.name, "save_memory");
+  assert.equal(toolReply.tool_call_id, "call-save-1");
 });
