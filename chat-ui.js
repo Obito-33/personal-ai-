@@ -468,7 +468,7 @@
       const sentSet = new Set(sent);
       const now = Math.floor(Date.now() / 1000);
       for (const item of result.reminders || []) {
-        if (item.status !== "due" && item.due_at > now) continue;
+        if (item.status === "completed" || (item.status !== "due" && item.due_at > now)) continue;
         if (sentSet.has(item.reminder_id)) continue;
         const title = "GOLD reminder";
         const options = { body: item.title, tag: item.reminder_id, icon: "./gold-icon.svg" };
