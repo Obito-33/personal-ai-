@@ -9,7 +9,7 @@ A separate Cloudflare Worker API for the GitHub Pages coding workspace. The fron
 - Session hashes, OAuth state, audit events, and rate limits stored in D1.
 - GitHub App installation tokens for repository access. OAuth tokens are used only to verify account identity and are never stored.
 - Repository listing, URL validation, recursive tree inspection, and bounded UTF-8 file reads.
-- Persistent task records, resumable task history, task cancellation/retry, and a Cloudflare Queue consumer.
+- Persistent task records, resumable task history, task cancellation/retry, a Cloudflare Queue consumer, and authenticated SSE progress streaming with monotonic event cursors.
 - Provider-neutral model adapter. Workers AI is the default; planning and implementation can only read selected repository files. After the owner starts implementation, the agent may create or replace up to 20 text files and propose deletions or renames in a persistent, task-scoped D1 workspace (maximum 400 KB total). The UI shows line-level additions and removals and lets the owner revise pending create/update files in place; all changes remain pending until explicit commit approval.
 - Strict origin checks, bounded request bodies/file reads, prompt-injection boundaries, and GitHub rate-limit reporting.
 - Scheduled cleanup for expired sessions and old audit records.
@@ -19,7 +19,7 @@ The repository also includes `.github/workflows/coding-agent-ci.yml`, which chec
 
 ## Not implemented yet
 
-The owner can approve a reviewed commit to main. The backend records the approval, creates the Git tree/commit against the pinned base SHA, updates main without force, and verifies the resulting commit and changed file SHAs. The owner must install the GitHub App with Contents: read and write for this endpoint to work. The agent can propose deletion and rename operations, and the UI renders line-level diffs and supports owner edits before approval. It still cannot run tests/builds for selected projects, execute repository code, or deploy. There is no isolated code runner. The existing root worker.js remains unchanged.
+The owner can approve a reviewed commit to main. The backend records the approval, creates the Git tree/commit against the pinned base SHA, updates main without force, and verifies the resulting commit and changed file SHAs. The owner must install the GitHub App with Contents: read and write for this endpoint to work. The agent can propose deletion and rename operations, and the UI renders line-level diffs and supports owner edits before approval. It still cannot run tests/builds for selected projects, execute repository code, or deploy. Assistant token streaming is not implemented. There is no isolated code runner. The existing root worker.js remains unchanged.
 
 ## Free-first configuration
 
