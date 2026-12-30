@@ -199,8 +199,8 @@ async function consumeChatEventStream(stream, onChunk = null) {
       const { value, done } = await reader.read();
       buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
       let newline;
-      while ((newline = buffer.indexOf("\\n")) >= 0) {
-        const line = buffer.slice(0, newline).replace(/\\r$/, "");
+      while ((newline = buffer.indexOf("\n")) >= 0) {
+        const line = buffer.slice(0, newline).replace(/\r$/, "");
         buffer = buffer.slice(newline + 1);
         consumeLine(line);
       }

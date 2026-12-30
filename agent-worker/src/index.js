@@ -101,7 +101,7 @@ export default {
         const encoder = new TextEncoder();
         const stream = new ReadableStream({
           start(controller) {
-            const send = (event) => controller.enqueue(encoder.encode("data: " + JSON.stringify(event) + "\\n\\n"));
+            const send = (event) => controller.enqueue(encoder.encode("data: " + JSON.stringify(event) + "\n\n"));
             (async () => {
               try {
                 const memories = await listMemories(env, auth.userId, 12);

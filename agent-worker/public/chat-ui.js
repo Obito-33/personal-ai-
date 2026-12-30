@@ -618,10 +618,10 @@ async function send(text) {
           const { value, done } = await reader.read();
           buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
           let boundary;
-          while ((boundary = buffer.indexOf("\\n\\n")) >= 0) {
+          while ((boundary = buffer.indexOf("\n\n")) >= 0) {
             const frame = buffer.slice(0, boundary);
             buffer = buffer.slice(boundary + 2);
-            const line = frame.split("\\n").find(part => part.startsWith("data:"));
+            const line = frame.split("\n").find(part => part.startsWith("data:"));
             if (!line) continue;
             let event;
             try { event = JSON.parse(line.slice(5).trim()); } catch { continue; }

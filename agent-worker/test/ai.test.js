@@ -120,9 +120,9 @@ test("multimodal image payloads are budgeted without counting base64 as text tok
 
 test("Workers AI streamed chat emits deltas and assembles final text", async () => {
   const frames = [
-    'data: {"choices":[{"delta":{"content":"Hello"}}]}\\n\\n',
-    'data: {"choices":[{"delta":{"content":" GOLD"}}]}\\n\\n',
-    'data: [DONE]\\n\\n'
+    'data: {"choices":[{"delta":{"content":"Hello"}}]}\n\n',
+    'data: {"choices":[{"delta":{"content":" GOLD"}}]}\n\n',
+    'data: [DONE]\n\n'
   ];
   const stream = new ReadableStream({ start(controller) {
     frames.forEach(frame => controller.enqueue(new TextEncoder().encode(frame)));
@@ -143,9 +143,9 @@ test("Workers AI streamed chat emits deltas and assembles final text", async () 
 
 test("Workers AI streaming assembles tool-call fragments", async () => {
   const frames = [
-    'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call-1","type":"function","function":{"name":"web_","arguments":"{\\"query\\":"}}]}}]}\\n\\n',
-    'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"name":"search","arguments":"\\"latest\\"}"}}]}}]}\\n\\n',
-    'data: [DONE]\\n\\n'
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call-1","type":"function","function":{"name":"web_","arguments":"{\\"query\\":"}}]}}]}\n\n',
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"name":"search","arguments":"\\"latest\\"}"}}]}}]}\n\n',
+    'data: [DONE]\n\n'
   ];
   const stream = new ReadableStream({ start(controller) {
     frames.forEach(frame => controller.enqueue(new TextEncoder().encode(frame)));
