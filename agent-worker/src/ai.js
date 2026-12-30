@@ -163,13 +163,13 @@ export async function complete(env, messages, tools = [], requestedModel = null,
 
 async function consumeChatEventStream(stream, onChunk = null, signal = null) {
   if (!stream?.getReader) throw new Error("The model provider did not return a readable stream.");
+  if (signal?.aborted) throw new DOMException("The operation was aborted.", "AbortError");
   const reader = stream.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
   let content = "";
   const calls = new Map();
   const cancelOnAbort = () => { reader.cancel().catch(() => {}); };
-  if (signal?.aborted) throw new DOMException("The operation was aborted.", "AbortError");
   signal?.addEventListener("abort", cancelOnAbort, { once: true });
   const emit = (delta) => {
     if (typeof delta === "string" && delta) {

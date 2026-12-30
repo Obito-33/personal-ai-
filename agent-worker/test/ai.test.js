@@ -181,3 +181,20 @@ test("aborting a streamed Workers AI response cancels the provider reader", asyn
   await assert.rejects(pending, { name: "AbortError" });
   assert.equal(cancelled, true);
 });
+
+
+test("an already-aborted stream does not acquire or leak a reader lock", async () => {
+  const stream = new ReadableStream({ cancel() {} });
+  const env = {
+    WORKERS_AI_FREE_PLAN_CONFIRMED: "true",
+    DB: { prepare: () => ({ bind: () => ({ run: async () => ({ meta: { changes: 1 } }) }) }) },
+    AI: { run: async () => stream }
+  };
+  const abort = new AbortController();
+  abort.abort();
+  await assert.rejects(
+    completeStreaming(env, [{ role: "user", content: "Do not start" }], [], null, 2400, null, abort.signal),
+    { name: "AbortError" }
+  );
+  assert.equal(stream.locked, false);
+});
