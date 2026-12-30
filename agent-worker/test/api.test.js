@@ -136,3 +136,17 @@ test("Google callback rejects state mismatch without exchanging a code", async (
   assert.equal(response.status, 302);
   assert.match(response.headers.get("Location"), /coding\.html\?auth=failed$/);
 });
+
+test("task progress stream requires the authorized session", async () => {
+  const response = await worker.fetch(new Request("https://agent.example/api/tasks/11111111-1111-4111-8111-111111111111/events", {
+    headers: { Origin: "https://pages.example" }
+  }), { FRONTEND_URL: "https://pages.example" });
+  assert.equal(response.status, 401);
+});
+
+test("task progress stream rejects cross-origin event subscriptions", async () => {
+  const response = await worker.fetch(new Request("https://agent.example/api/tasks/11111111-1111-4111-8111-111111111111/events", {
+    headers: { Origin: "https://evil.example", Cookie: "__Host-jesustyson_session=forged" }
+  }), { FRONTEND_URL: "https://pages.example" });
+  assert.equal(response.status, 403);
+});
