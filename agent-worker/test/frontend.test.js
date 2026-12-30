@@ -58,5 +58,5 @@ test("coding workspace has a real installed-repository picker and clean HTML hea
   const html = await readRoot("coding.html");
   assert.match(html, /id="repository-picker"/);
   assert.match(html, /for="repository-picker"/);
-  assert.doesNotMatch(html, /\\\\n/);
+  assert.doesNotMatch(html, /\\n/);
 });
