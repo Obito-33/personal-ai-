@@ -81,4 +81,4 @@ Requires Node.js 20+:
 - node --check src/index.js
 - npx wrangler dev after preparing a local D1 binding and .dev.vars
 
-The Worker has not been deployed by this project increment. CI status should be checked in GitHub Actions after each change.
+The Worker was deployed successfully in run #89 for code commit `d1d6ae9fdd4ea52dbd94b9071e5ad09275f9c322`; D1 migration and deployed `/health` checks passed. CI run #119 also passed. Documentation-only commits after that code commit do not trigger a Worker deployment. Re-check GitHub Actions after every future source change.
