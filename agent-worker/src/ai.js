@@ -154,3 +154,103 @@ export async function complete(env, messages, tools = [], requestedModel = null,
     clearTimeout(timeout);
   }
 }
+
+
+async function consumeChatEventStream(stream, onChunk = null) {
+  if (!stream?.getReader) throw new Error("The model provider did not return a readable stream.");
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let content = "";
+  const calls = new Map();
+  const emit = (delta) => {
+    if (typeof delta === "string" && delta) {
+      content += delta;
+      if (onChunk) onChunk(delta);
+    }
+  };
+  const consumeLine = (line) => {
+    if (!line.startsWith("data:")) return;
+    const raw = line.slice(5).trim();
+    if (!raw || raw === "[DONE]") return;
+    let payload;
+    try { payload = JSON.parse(raw); } catch { return; }
+    if (typeof payload.response === "string") emit(payload.response);
+    const choice = payload.choices?.[0];
+    const delta = choice?.delta || choice?.message || {};
+    if (typeof delta.content === "string") emit(delta.content);
+    if (Array.isArray(delta.tool_calls)) {
+      for (const part of delta.tool_calls) {
+        const index = Number.isInteger(part.index) ? part.index : calls.size;
+        const current = calls.get(index) || { id: "", type: "function", function: { name: "", arguments: "" } };
+        if (part.id) current.id = part.id;
+        if (part.type) current.type = part.type;
+        if (part.function?.name) current.function.name += part.function.name;
+        if (part.function?.arguments) current.function.arguments += part.function.arguments;
+        calls.set(index, current);
+      }
+    }
+    if (Array.isArray(choice?.message?.tool_calls)) {
+      choice.message.tool_calls.forEach((call, index) => calls.set(index, call));
+    }
+  };
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+      let newline;
+      while ((newline = buffer.indexOf("\\n")) >= 0) {
+        const line = buffer.slice(0, newline).replace(/\\r$/, "");
+        buffer = buffer.slice(newline + 1);
+        consumeLine(line);
+      }
+      if (done) break;
+    }
+    if (buffer.trim()) consumeLine(buffer.trim());
+  } finally { reader.releaseLock(); }
+  return { content, toolCalls: [...calls.values()], finishReason: null };
+}
+
+export async function completeStreaming(env, messages, tools = [], requestedModel = null, maxOutputTokens = 2400, onChunk = null) {
+  const provider = assertAIConfigured(env);
+  const options = {
+    messages, max_completion_tokens: maxOutputTokens, temperature: 0.2,
+    store: false, stream: true,
+    ...(provider === "workers-ai" ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+    ...(tools.length ? { tools, tool_choice: "auto", parallel_tool_calls: false } : {})
+  };
+  if (provider === "workers-ai") {
+    const model = requestedModel || env.MODEL_NAME || DEFAULT_MODEL;
+    if (FREE_MODELS.has(model) && env.ALLOW_METERED_AI !== "true") {
+      await reserveFreeModelBudget(env, model, messages, tools, maxOutputTokens);
+    }
+    const stream = await env.AI.run(model, options);
+    if (stream && typeof stream.getReader === "function") return consumeChatEventStream(stream, onChunk);
+    return normalizeModelMessage(stream);
+  }
+  let endpoint;
+  try { endpoint = new URL(env.MODEL_API_BASE_URL); } catch { throw configError("MODEL_API_BASE_URL must be a valid HTTPS URL."); }
+  if (endpoint.protocol !== "https:") throw configError("MODEL_API_BASE_URL must use HTTPS.");
+  endpoint.pathname = endpoint.pathname.replace(/\\/+$/, "") + "/chat/completions";
+  endpoint.search = ""; endpoint.hash = "";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30_000);
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST", signal: controller.signal,
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + env.MODEL_API_KEY },
+      body: JSON.stringify({ model: env.MODEL_NAME, ...options })
+    });
+    if (!response.ok) {
+      const failure = await response.json().catch(() => ({}));
+      throw new Error(failure?.error?.message || ("Model provider returned HTTP " + response.status + "."));
+    }
+    if ((response.headers.get("content-type") || "").includes("text/event-stream")) {
+      return consumeChatEventStream(response.body, onChunk);
+    }
+    return normalizeModelMessage(await response.json());
+  } catch (error) {
+    if (error?.name === "AbortError") throw new Error("The model request timed out after 30 seconds.");
+    throw error;
+  } finally { clearTimeout(timeout); }
+}

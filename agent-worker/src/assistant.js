@@ -1,4 +1,4 @@
-import { complete, DEFAULT_MODEL } from "./ai.js";
+import { completeStreaming, DEFAULT_MODEL } from "./ai.js";
 import { searchWeb } from "./tools.js";
 import { addMemory, addReminder, listMemories, listReminders, deleteMemory, completeReminder, deleteReminder } from "./personal.js";
 
@@ -114,7 +114,7 @@ function availableTools(searchAvailable, personalAvailable) {
   );
 }
 
-export async function createAssistantReply(env, value, memories = [], requestedModel = null, userId = null) {
+export async function createAssistantReply(env, value, memories = [], requestedModel = null, userId = null, onChunk = null) {
   const validated = validateChatMessages(value);
   if (!validated.ok) {
     const error = new Error(validated.error);
@@ -137,11 +137,11 @@ export async function createAssistantReply(env, value, memories = [], requestedM
   let searchCalls = 0;
   let personalToolCalls = 0;
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-    const result = await complete(env, validated.messages,
+    const result = await completeStreaming(env, validated.messages,
       round < MAX_TOOL_ROUNDS - 1 && userId
         ? availableTools(searchCalls < MAX_SEARCH_CALLS, personalToolCalls < MAX_PERSONAL_TOOL_CALLS)
         : [],
-      requestedModel);
+      requestedModel, 2400, onChunk);
     if (!result.toolCalls.length) {
       const reply = typeof result.content === "string" ? result.content.trim() : "";
       if (!reply) throw new Error("GOLD did not return a text response. Please try again.");

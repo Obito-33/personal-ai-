@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assertAIConfigured, complete, DEFAULT_MODEL, normalizeModelMessage } from "../src/ai.js";
+import { assertAIConfigured, complete, completeStreaming, DEFAULT_MODEL, normalizeModelMessage } from "../src/ai.js";
 
 test("normalizes an assistant tool call without executing it", () => {
   const normalized = normalizeModelMessage({
@@ -115,4 +115,50 @@ test("multimodal image payloads are budgeted without counting base64 as text tok
   ], [], DEFAULT_MODEL, 500);
   assert.equal(result.content, "Screen analyzed.");
   assert.ok(reservation > 0 && reservation < 7_000);
+});
+
+
+test("Workers AI streamed chat emits deltas and assembles final text", async () => {
+  const frames = [
+    'data: {"choices":[{"delta":{"content":"Hello"}}]}\\n\\n',
+    'data: {"choices":[{"delta":{"content":" GOLD"}}]}\\n\\n',
+    'data: [DONE]\\n\\n'
+  ];
+  const stream = new ReadableStream({ start(controller) {
+    frames.forEach(frame => controller.enqueue(new TextEncoder().encode(frame)));
+    controller.close();
+  } });
+  let reserved = false;
+  const emitted = [];
+  const env = {
+    WORKERS_AI_FREE_PLAN_CONFIRMED: "true",
+    DB: { prepare: () => ({ bind: () => ({ run: async () => { reserved = true; return { meta: { changes: 1 } }; } }) }) },
+    AI: { run: async (_model, options) => { assert.equal(options.stream, true); return stream; } }
+  };
+  const result = await completeStreaming(env, [{ role: "user", content: "Say hello" }], [], null, 2400, chunk => emitted.push(chunk));
+  assert.equal(reserved, true);
+  assert.equal(result.content, "Hello GOLD");
+  assert.deepEqual(emitted, ["Hello", " GOLD"]);
+});
+
+test("Workers AI streaming assembles tool-call fragments", async () => {
+  const frames = [
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call-1","type":"function","function":{"name":"web_","arguments":"{\\"query\\":"}}]}}]}\\n\\n',
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"name":"search","arguments":"\\"latest\\"}"}}]}}]}\\n\\n',
+    'data: [DONE]\\n\\n'
+  ];
+  const stream = new ReadableStream({ start(controller) {
+    frames.forEach(frame => controller.enqueue(new TextEncoder().encode(frame)));
+    controller.close();
+  } });
+  const env = {
+    WORKERS_AI_FREE_PLAN_CONFIRMED: "true",
+    DB: { prepare: () => ({ bind: () => ({ run: async () => ({ meta: { changes: 1 } }) }) }) },
+    AI: { run: async () => stream }
+  };
+  const result = await completeStreaming(env, [{ role: "user", content: "Search" }], [{ type: "function", function: { name: "web_search" } }]);
+  assert.equal(result.content, "");
+  assert.equal(result.toolCalls[0].id, "call-1");
+  assert.equal(result.toolCalls[0].function.name, "web_search");
+  assert.equal(result.toolCalls[0].function.arguments, '{"query":"latest"}');
 });
