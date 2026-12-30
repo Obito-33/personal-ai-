@@ -599,16 +599,48 @@ async function send(text) {
         if (chatMessages.length && taskPrompt !== clean) {
           chatMessages[chatMessages.length - 1].text = taskPrompt;
         }
-        const result = await apiRequest("/api/chat", {
-          method: "POST",
+        const response = await fetch(api.replace(/\\/$/, "") + "/api/chat/stream", {
+          method: "POST", credentials: "include", cache: "no-store",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ messages: chatMessages, model: selectedModel || undefined })
         });
-        const reply = typeof result.reply === "string" && result.reply.trim()
-          ? result.reply.trim()
-          : "GOLD returned an empty response. Please try again.";
+        if (!response.ok) {
+          const failure = await response.json().catch(() => ({}));
+          throw new Error(failure.error || "GOLD could not start a streamed response.");
+        }
+        if (!response.body?.getReader) throw new Error("This browser does not support response streaming.");
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let reply = "";
+        let completed = false;
+        while (true) {
+          const { value, done } = await reader.read();
+          buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+          let boundary;
+          while ((boundary = buffer.indexOf("\n\n")) >= 0) {
+            const frame = buffer.slice(0, boundary);
+            buffer = buffer.slice(boundary + 2);
+            const line = frame.split("\n").find(part => part.startsWith("data:"));
+            if (!line) continue;
+            let event;
+            try { event = JSON.parse(line.slice(5).trim()); } catch { continue; }
+            if (event.type === "delta" && typeof event.content === "string") {
+              reply += event.content;
+              thinking.textContent = reply;
+            } else if (event.type === "error") {
+              throw new Error(event.error || "GOLD could not complete this response.");
+            } else if (event.type === "done") {
+              if (typeof event.reply === "string") reply = event.reply;
+              completed = true;
+            }
+          }
+          if (done) break;
+        }
+        if (!completed || !reply.trim()) throw new Error("The response stream ended before GOLD completed its reply. Please retry.");
         thinking.replaceChildren();
-        renderMarkdown(thinking, reply);
-        active.push({ role: "assistant", text: reply });
+        renderMarkdown(thinking, reply.trim());
+        active.push({ role: "assistant", text: reply.trim() });
         save();
       } catch (error) {
         const reply = "GOLD couldn't reply: " + (error.message || "Please try again.");

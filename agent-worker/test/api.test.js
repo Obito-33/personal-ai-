@@ -151,3 +151,14 @@ test("task progress stream rejects cross-origin event subscriptions", async () =
   }), { FRONTEND_URL: "https://pages.example" });
   assert.equal(response.status, 403);
 });
+
+
+test("streaming chat route rejects unauthenticated requests", async () => {
+  const response = await worker.fetch(new Request("https://agent.example/api/chat/stream", {
+    method: "POST",
+    headers: { Origin: "https://pages.example", "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", text: "Hello" }] })
+  }), { FRONTEND_URL: "https://pages.example" });
+  assert.equal(response.status, 401);
+  assert.match((await response.json()).error, /sign in/i);
+});

@@ -231,7 +231,7 @@ export async function completeStreaming(env, messages, tools = [], requestedMode
   let endpoint;
   try { endpoint = new URL(env.MODEL_API_BASE_URL); } catch { throw configError("MODEL_API_BASE_URL must be a valid HTTPS URL."); }
   if (endpoint.protocol !== "https:") throw configError("MODEL_API_BASE_URL must use HTTPS.");
-  endpoint.pathname = endpoint.pathname.replace(/\\/+$/, "") + "/chat/completions";
+  endpoint.pathname = endpoint.pathname.replace(/\/+$/, "") + "/chat/completions";
   endpoint.search = ""; endpoint.hash = "";
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30_000);
