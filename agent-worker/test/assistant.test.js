@@ -97,3 +97,34 @@ test("GOLD returns personal tool results under the exact requested tool name", a
   assert.equal(toolReply.name, "save_memory");
   assert.equal(toolReply.tool_call_id, "call-save-1");
 });
+
+test("GOLD removes web search from later rounds after its per-turn search quota is used", async () => {
+  const toolSets = [];
+  let calls = 0;
+  const db = {
+    prepare() { return { bind() { return { async run() { return { meta: { changes: 1 } }; } }; } }; }
+  };
+  const env = {
+    WORKERS_AI_FREE_PLAN_CONFIRMED: "true",
+    DB: db,
+    AI: { async run(model, options) {
+      calls++;
+      toolSets.push((options.tools || []).map(tool => tool.name));
+      if (calls === 1) return { choices: [{ message: { content: "", tool_calls: [
+        { id: "search-1", type: "function", function: { name: "web_search", arguments: JSON.stringify({ query: "first query" }) } }
+      ] } }] };
+      if (calls === 2) return { choices: [{ message: { content: "", tool_calls: [
+        { id: "search-2", type: "function", function: { name: "web_search", arguments: JSON.stringify({ query: "second query" }) } }
+      ] } }] };
+      return { choices: [{ message: { content: "Search quota respected.", tool_calls: [] } }] };
+    } }
+  };
+  const reply = await createAssistantReply(env, {
+    messages: [{ role: "user", text: "Search twice" }]
+  }, [], null, "owner-1");
+  assert.equal(reply, "Search quota respected.");
+  assert.ok(toolSets[0].includes("web_search"));
+  assert.ok(toolSets[1].includes("web_search"));
+  assert.ok(!toolSets[2].includes("web_search"));
+  assert.ok(toolSets[2].includes("list_memories"));
+});
