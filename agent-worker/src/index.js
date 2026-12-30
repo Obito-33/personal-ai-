@@ -96,7 +96,7 @@ export default {
           const memories = await listMemories(env, auth.userId, 12);
           const reply = await createAssistantReply(env, body.value, memories, body.value.model || null);
           await recordAudit(env.DB, auth.userId, "assistant.chat", "workers-ai");
-          return withCors(json({ reply, model: env.MODEL_NAME || DEFAULT_MODEL }), request, env);
+          return withCors(json({ reply, model: body.value.model || env.MODEL_NAME || DEFAULT_MODEL }), request, env);
         } catch (error) { return withCors(errorResponse(error), request, env); }
       }
       if (url.pathname === "/api/search" && request.method === "POST") {

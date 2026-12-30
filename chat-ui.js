@@ -289,7 +289,11 @@
       const response = await fetch(api.replace(/\/$/, "") + "/health", { cache: "no-store" });
       const info = await response.json();
       if (!response.ok || info.service !== "jesustyson-coding-agent-api") throw new Error("Health check failed.");
-      const name = info.model || "Unknown model";\n      const allowedModels = ["@cf/google/gemma-4-26b-a4b-it", "@cf/nvidia/nemotron-3-120b-a12b"];\n      const storedModel = localStorage.getItem("jtai-model");\n      selectedModel = allowedModels.includes(storedModel) ? storedModel : name;\n      const selectedLabel = selectedModel.includes("nemotron") ? "Nemotron 3 120B" : "Gemma 4";
+      const name = info.model || "Unknown model";
+      const allowedModels = ["@cf/google/gemma-4-26b-a4b-it", "@cf/nvidia/nemotron-3-120b-a12b"];
+      const storedModel = localStorage.getItem("jtai-model");
+      selectedModel = allowedModels.includes(storedModel) ? storedModel : name;
+      const selectedLabel = selectedModel.includes("nemotron") ? "Nemotron 3 120B" : "Gemma 4";
       const provider = info.provider || "Unknown provider";
       $("modelName").textContent = name;
       $("modelMenuName").textContent = name;
