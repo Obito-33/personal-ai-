@@ -33,8 +33,16 @@ export async function searchWeb(env, userId, query) {
         href = target.href;
       } catch { continue; }
       const titleHtml = anchor[0].replace(/^<a\b[^>]*>/i, "").replace(/<\/a>$/i, "");
-      const snippetMatch = bounded.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/(?:div|a|span|p)>/i);
-      results.push({ title: stripTags(titleHtml).slice(0, 180), url: href, snippet: stripTags(snippetMatch?.[1] || "").slice(0, 400) });
+      const snippetPos = bounded.search(/class="result__snippet"/i);
+      let snippet = "";
+      if (snippetPos >= 0) {
+        const openStart = bounded.lastIndexOf("<", snippetPos);
+        const openEnd = bounded.indexOf(">", snippetPos);
+        const tagName = bounded.slice(openStart, openEnd + 1).match(/^<([a-z0-9]+)/i)?.[1];
+        const closePos = tagName ? bounded.toLowerCase().indexOf("</" + tagName.toLowerCase(), openEnd + 1) : -1;
+        if (closePos >= 0) snippet = stripTags(bounded.slice(openEnd + 1, closePos));
+      }
+      results.push({ title: stripTags(titleHtml).slice(0, 180), url: href, snippet: snippet.slice(0, 400) });
       if (results.length >= 5) break;
     }
     return { ok: true, query: clean, results };
