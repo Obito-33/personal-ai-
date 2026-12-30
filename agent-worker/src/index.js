@@ -82,7 +82,11 @@ export default {
 
       const auth = await requireSession(request, env);
       if (!auth.ok) return withCors(json({ error: "Sign in with the authorized GitHub account first." }, 401), request, env);
-      const limited = await consumeRateLimit(env.DB, auth.sessionHash, 90, 3600);
+      const taskProgressRead = request.method === "GET" &&
+        (/^\/api\/tasks\/[0-9a-f-]{36}\/events$/i.test(url.pathname) ||
+         /^\/api\/tasks\/[0-9a-f-]{36}$/i.test(url.pathname));
+      const rateKey = taskProgressRead ? auth.sessionHash + ":task-progress" : auth.sessionHash;
+      const limited = await consumeRateLimit(env.DB, rateKey, taskProgressRead ? 100 : 90, 3600);
       if (!limited) return withCors(json({ error: "Request limit reached. Please try again later." }, 429), request, env);
 
       if (url.pathname === "/api/me" && request.method === "GET") {
