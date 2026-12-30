@@ -3,6 +3,7 @@ import {
 } from "./security.js";
 import { recordAudit } from "./audit.js";
 import { DEFAULT_MODEL, assertAIConfigured } from "./ai.js";
+import { createAssistantReply } from "./assistant.js";
 import { deleteConversation, listConversations, saveConversation } from "./conversations.js";
 import { approveAndCommitTask } from "./commits.js";
 import {
@@ -82,6 +83,18 @@ export default {
 
       if (url.pathname === "/api/me" && request.method === "GET") {
         return withCors(json({ signedIn: true, githubLogin: auth.login }), request, env);
+      }
+      if (url.pathname === "/api/chat" && request.method === "POST") {
+        if (request.headers.get("Origin") !== new URL(env.FRONTEND_URL).origin) {
+          return withCors(json({ error: "A same-origin request is required." }, 403), request, env);
+        }
+        const body = await readJson(request, 100_000);
+        if (!body.ok) return withCors(json({ error: body.error }, body.status), request, env);
+        try {
+          const reply = await createAssistantReply(env, body.value);
+          await recordAudit(env.DB, auth.userId, "assistant.chat", "workers-ai");
+          return withCors(json({ reply, model: env.MODEL_NAME || DEFAULT_MODEL }), request, env);
+        } catch (error) { return withCors(errorResponse(error), request, env); }
       }
       if (url.pathname === "/api/repositories" && request.method === "GET") {
         try {
