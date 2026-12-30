@@ -1,41 +1,69 @@
-# Implementation status
+# GOLD AI — implementation status
 
-Audit refreshed 2026-12-10. Deployed baseline: `main` at `6f7b9159334276444b79c62c9569cd63bd864862`. This checkout has further uncommitted work on the same `main` branch.
+Audit refreshed: 2026-12-30  
+Repository: `Obito-33/personal-ai-`  
+Audited branch: `main` only  
+Audited HEAD: `36aacaef38beddaafb5f44a42eb40fa8399e9320`
 
-| Area | Status | Evidence and remaining work |
+## Verified status
+
+| Area | Status | Current evidence and remaining work |
 | --- | --- | --- |
-| Branch and user work | Verified | Only `main` is used. No existing user changes are discarded. Current follow-up changes are uncommitted. |
-| Original CI failure | Fixed and deployed | The Pages and Worker copies of `coding.html` diverged. Asset-sync check failed. Commit `6f7b915` synchronized the frontend; its CI passed. |
-| CI and tests | Passing locally | Worker syntax checks pass; Worker tests pass 47/47; root API tests pass 5/5. CI workflow now includes root tests. |
-| Public deployment | Verified for `6f7b915` | CI, remote D1 migrations, Worker deploy, deployed API health, and Pages build all passed. Public API and both Pages routes returned HTTP 200. Current uncommitted D1 conversation migration has not been deployed. |
-| Frontend | Partial | Responsive ChatGPT-style UI, model/readiness display, local chat history, search/rename/delete, Markdown/code blocks, copy, small text attachments, and task progress history. Chats sync to D1 after sign-in in the current checkout. Browser visual/mobile QA has not been completed. |
-| Authentication | Backend deployed, credentials pending | Live `/auth/google` returns HTTP 503 with a clear missing-configuration message. Google OAuth validates one-time state, verified email, and the configured allowlist. Live login needs the owner’s OAuth client credentials and a browser sign-in test. |
-| Repository permissions | Implemented in source | GitHub App installation tokens, repository inspection, bounded reads, private access, and URL/path checks. The owner must install the App on repositories. |
-| Coding agent | Partial | Plans against `main`, reads bounded source files, proposes create/update/delete/rename changes, offers line diffs and revisions, and commits only after approval against a pinned SHA. Model output is not token-streamed. |
-| Conversation and task persistence | Partial | Tasks and task events are in D1. New code adds owner-scoped conversation sync and a migration; it awaits deployment. Existing browser-local conversations remain available. |
-| Execution runner | Missing by design | No safe isolated runner is configured. The Worker does not execute repository code. Current Cloudflare setup does not provide a disposable, network-restricted runner with enforceable memory/CPU limits. Adding an ordinary hosted CI job would execute untrusted code with network access and is not an adequate sandbox. |
-| Deployment integrations | Missing | No project deployment action is implemented. |
-| Documentation | Updated | Setup, credentials, user guide, troubleshooting, architecture, and this status report describe the implementation and blockers. |
+| Branch policy | Verified | GitHub branch search returned only `main`. No alternate branch was created or used. |
+| CI | Passing | Latest Coding Agent CI run #99 completed successfully. Worker suite: 69/69 tests passed; root API suite: 5/5 passed. Syntax and repository-level checks passed. |
+| Worker deployment | Passing | Latest deploy run #69 completed successfully. D1 migration step reported no migrations to apply; Worker deploy succeeded; deployed `/health` returned `ok:true` and `aiReady:true`. |
+| Runtime AI readiness | Verified at deployment | Health response reported Workers AI, model `@cf/google/gemma-4-26b-a4b-it`, and `aiReady:true`. This confirms configuration/readiness, not unlimited capacity or unlimited usage. |
+| Chat frontend | Implemented, visual QA pending | Chat UI, local chat history, rename/delete/search, Markdown/code rendering, copy, bounded text attachments, usage/settings areas, model/provider readiness display, and mobile responsive CSS exist. Automated asset parity is passing; no live browser/mobile visual test was performed in this audit. |
+| Voice | Partial/implemented in browser | Browser speech input and assistant read-aloud are present where supported. This is not a native always-on voice assistant. |
+| Personal memory | Implemented | Authenticated, user-scoped D1 memory create/list/delete APIs and bounded assistant tools exist. Writes/deletes require explicit user intent. |
+| Reminders | Implemented | Authenticated reminder create/list/complete/delete, scheduled due-state processing, and browser notifications while the app is open exist. Push delivery when the app is closed is not implemented. |
+| Web research | Implemented with limits | Authenticated DuckDuckGo search, URL validation, per-user daily cap, and bounded assistant tool calling (up to two searches per turn) exist. This is not unrestricted browser/computer use. |
+| Image generation | Implemented with limits | Authenticated Workers AI FLUX image generation exists with a per-user daily cap. |
+| Screen analysis | Implemented with consent | User-selected single-frame screen capture can be sent for visual analysis. No remote mouse/keyboard control is implemented. |
+| PDF support | Partial | Browser-side PDF text extraction is bounded by page and text limits. It is not a full document workspace or OCR service. |
+| PWA | Implemented | Installable web app shell exists for supported Android/Windows browsers. Native APK/MSI packaging and signing are not verified or implemented. |
+| Authentication | Source implemented; live provider setup unverified | GitHub and Google OAuth start/callback handlers, one-time state validation, verified-email/owner allowlist checks, and hashed seven-day sessions exist in source. This audit did not perform a real browser sign-in. Provider credentials and account-side OAuth configuration remain owner-dependent; do not claim login is fully verified. |
+| GitHub repository access | Implemented in source; installation dependency | GitHub App installation-token flow, installed repository listing, bounded repository inspection, and path/URL validation exist. Actual access depends on the App being installed on the intended repositories and valid Worker secrets. |
+| Coding agent | Partial | Agent can inspect a repository, plan against a pinned `main` SHA, read bounded files, prepare up to 20 bounded file changes, support create/update/delete/rename proposals, show diffs, and allow revisions. Commits are gated by explicit owner approval and stale-SHA checks. |
+| Task processing | Implemented | D1-backed tasks/events, Queue producer/consumer, polling/history, retry/cancel, scheduled cleanup, and task-scoped pending changes exist. Queue execution still depends on account quotas and configured bindings. |
+| Conversation sync | Implemented | Authenticated conversations can be listed, saved, and deleted in D1 with user scoping and bounded payloads. Browser-local history remains available. |
+| API error handling | Hardened | Latest change prevents generic server errors from exposing internal exception messages; latest CI and deployment passed. |
+| Safe code execution | Not implemented | No disposable, network-restricted, no-secret runner with enforceable CPU/memory/time limits is configured. Production Worker does not execute repository code. |
+| Test/build execution on selected repos | Not implemented | The current GitHub Actions workflow tests GOLD AI itself; it is not a safe arbitrary-repository runner. |
+| Deployment integrations | Not implemented | No user-approved Vercel/Netlify/Cloudflare Pages or other project deployment workflow is implemented. |
+| Streaming | Not implemented | Chat/model output and durable task progress are not token/event streamed to the UI. |
+| Native device automation | Not implemented | No Android accessibility automation or Windows signed companion with permission controls and stop switch exists. |
+| Push notifications | Not implemented | Browser notifications are limited to supported in-app/open-browser behavior; no push subscription/delivery service is configured. |
+| Mobile/device QA | Not verified | Automated tests pass, but a real Android browser visual, microphone, cookie, install, and end-to-end sign-in test was not performed in this audit. |
 
-## Overall estimate
+## Overall completion estimate
 
-Approximately **55% complete** against the requested product. Core repository inspection, model planning, proposed multi-file changes, diff review, and approval-gated pushes to `main` are implemented. Authentication still needs live credentials and testing; code execution needs a separately provisioned secure runner; streaming and deployment integrations are not implemented.
+**60% complete / 40% remaining** — retained from the latest user-visible progress baseline and consistent with this refreshed feature audit. This is a product-scope estimate, not a test pass rate. Core chat, personal tools, bounded research, image generation, screen analysis, PWA foundation, repository inspection, reviewable changes, approval-gated main commits, persistence, CI, and Worker deployment are present. The remaining work is substantial: verified real-user authentication and device QA, safe isolated execution, streaming, deployment integrations, native device automation, and push delivery.
 
-## Tests run in this checkout
+## Latest verification evidence
 
-- `npm run check --prefix agent-worker`: passed.
-- `npm test --prefix agent-worker`: passed, 47/47.
-- `node --test test`: passed, 5/5.
-- `git diff --check`: passed (line-ending conversion warnings only).
-- All D1 migration SQL files parsed and applied to an in-memory SQLite database.
-- Public deployment checks correspond to deployed commit `6f7b915`, not the current uncommitted changes.
+- HEAD commit: `36aacaef38beddaafb5f44a42eb40fa8399e9320` — API internal-error detail hardening.
+- Coding Agent CI run #99: success.
+- Worker test suite: 69 passed, 0 failed.
+- Root API test suite: 5 passed, 0 failed.
+- Worker deploy run #69: success.
+- Remote D1 migration step: `No migrations to apply`.
+- Deployed Worker health check: `{"ok":true,"service":"jesustyson-coding-agent-api","provider":"workers-ai","model":"@cf/google/gemma-4-26b-a4b-it","aiReady":true}`.
+- GitHub branch search: only `main`.
 
-## Required owner actions
+## Owner-only / external setup still required
 
-1. Configure Google OAuth client ID/secret and `AUTHORIZED_GOOGLE_EMAIL` as Worker secrets; add the exact callback URL in Google Cloud Console and test login.
-2. Configure GitHub App ID/private key and install the App on intended repositories with Metadata read and Contents read/write. Configure fallback GitHub OAuth secrets only if that login option is wanted.
-3. Confirm the Cloudflare account plan before enabling Workers AI inference; do not set the free-plan confirmation on a paid account.
-4. Review and approve the current follow-up diff before it is committed or pushed to `main`. The deploy workflow will apply migration `0005_conversations.sql` after the push.
-5. Decide/provision a dedicated no-secret, network-restricted ephemeral runner if repository tests/builds must execute. Do not execute untrusted code inside the production Worker.
+1. Complete real browser sign-in tests for the intended OAuth provider and confirm its redirect/cookie behavior on the target Android browser.
+2. Confirm the GitHub App is installed on the exact repositories GOLD AI should access and that the runtime Worker secrets are valid.
+3. Complete a real Android/Windows browser visual and usability test.
+4. Decide whether to provision a separately isolated runner. It must have no production secrets, restricted network access, resource/time limits, and an explicit cost policy.
+5. Approve any future deployment integration and its provider permissions/costs.
+6. For native automation, install and explicitly grant permissions to a signed companion app; do not bypass OS permission prompts.
 
-No current follow-up commit or push has been made. Do not describe Google login as live until credentials are configured and a real sign-in succeeds. Do not describe arbitrary repository test execution as supported.
+## Safety and cost boundaries
+
+- Workers AI, D1, Queues, and search/image quotas are finite and account-shared. Unlimited free use is not promised.
+- No production Worker endpoint executes arbitrary repository code.
+- GitHub changes remain pending until the owner explicitly approves the exact changes for `main`.
+- Never put OAuth secrets, GitHub App private keys, or provider keys in public frontend files.
+- Do not mark owner-dependent setup as complete until a real sign-in or installation is verified.
