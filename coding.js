@@ -291,23 +291,86 @@
   async function pollTask(id) {
     if (polling) return;
     polling = true;
-    try {
-      let latest = null;
-      for (let attempt = 0; attempt < 60; attempt++) {
-        latest = await showTaskById(id);
-        if (!["queued", "planning", "editing"].includes(latest.status)) {
-          await loadTaskHistory();
-          return;
-        }
-        await new Promise(resolve => setTimeout(resolve, 5000));
+    let stream = null;
+    const refresh = async () => {
+      const latest = await showTaskById(id);
+      if (!["queued", "planning", "editing", "committing"].includes(latest.status)) {
+        await loadTaskHistory();
+        return true;
       }
-      document.getElementById("task-result-error").textContent =
-        "This task is still running in the background. Select it in Recent tasks to resume checking.";
-      document.getElementById("task-result-error").hidden = false;
-    } catch (error) {
-      document.getElementById("task-result-error").textContent = error.message;
-      document.getElementById("task-result-error").hidden = false;
+      return false;
+    };
+    try {
+      if (typeof EventSource !== "function") throw new Error("Live progress streaming is unavailable in this browser.");
+      await new Promise((resolve, reject) => {
+        let settled = false;
+        let connectionErrors = 0;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(connectTimer);
+          clearTimeout(maxTimer);
+          stream?.close();
+          resolve();
+        };
+        const fail = error => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(connectTimer);
+          clearTimeout(maxTimer);
+          stream?.close();
+          reject(error);
+        };
+        stream = new EventSource(
+          apiBase + "/api/tasks/" + encodeURIComponent(id) + "/events",
+          { withCredentials: true }
+        );
+        const connectTimer = setTimeout(() => fail(new Error("Could not connect to live task progress.")), 8000);
+        const maxTimer = setTimeout(() => fail(new Error("Live task progress timed out. Switching to status checks.")), 10 * 60 * 1000);
+        stream.onopen = () => { connectionErrors = 0; };
+        stream.addEventListener("ready", () => clearTimeout(connectTimer));
+        stream.addEventListener("task_event", async () => {
+          try { await refresh(); } catch (error) { fail(error); }
+        });
+        stream.addEventListener("task_state", async () => {
+          try {
+            await showTaskById(id);
+            await loadTaskHistory();
+            finish();
+          } catch (error) { fail(error); }
+        });
+        stream.addEventListener("stream_error", event => {
+          let message = "The live task stream was interrupted.";
+          try { message = JSON.parse(event.data).error || message; } catch {}
+          fail(new Error(message));
+        });
+        stream.onerror = () => {
+          connectionErrors++;
+          if (connectionErrors >= 3 && stream?.readyState === EventSource.CLOSED) {
+            fail(new Error("Live task progress disconnected."));
+          }
+        };
+      });
+    } catch {
+      try {
+        let latest = null;
+        for (let attempt = 0; attempt < 60; attempt++) {
+          latest = await showTaskById(id);
+          if (!["queued", "planning", "editing", "committing"].includes(latest.status)) {
+            await loadTaskHistory();
+            return;
+          }
+          await new Promise(resolve => setTimeout(resolve, 5000));
+        }
+        document.getElementById("task-result-error").textContent =
+          "This task is still running in the background. Select it in Recent tasks to resume checking.";
+        document.getElementById("task-result-error").hidden = false;
+      } catch (error) {
+        document.getElementById("task-result-error").textContent = error.message;
+        document.getElementById("task-result-error").hidden = false;
+      }
     } finally {
+      stream?.close();
       polling = false;
     }
   }
