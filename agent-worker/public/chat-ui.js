@@ -599,7 +599,7 @@ async function send(text) {
         if (chatMessages.length && taskPrompt !== clean) {
           chatMessages[chatMessages.length - 1].text = taskPrompt;
         }
-        const response = await fetch(api.replace(/\\/$/, "") + "/api/chat/stream", {
+        const response = await fetch(api.replace(/\/$/, "") + "/api/chat/stream", {
           method: "POST", credentials: "include", cache: "no-store",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ messages: chatMessages, model: selectedModel || undefined })
