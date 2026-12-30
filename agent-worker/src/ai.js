@@ -77,7 +77,7 @@ export function assertAIConfigured(env) {
     if (env.WORKERS_AI_FREE_PLAN_CONFIRMED !== "true") {
       throw configError("Workers AI is disabled until the account owner confirms this Worker uses the Cloudflare Workers Free plan. This prevents unapproved paid-plan usage.");
     }
-    const model = env.MODEL_NAME || DEFAULT_MODEL;
+    const model = requestedModel || env.MODEL_NAME || DEFAULT_MODEL;
     if (!FREE_MODELS.has(model) && env.ALLOW_METERED_AI !== "true") {
       throw configError("This model is not on the built-in free-model allowlist. Explicitly enable metered AI only after reviewing its current price.");
     }
@@ -99,7 +99,7 @@ export function assertAIConfigured(env) {
   return provider;
 }
 
-export async function complete(env, messages, tools = []) {
+export async function complete(env, messages, tools = [], requestedModel = null) {
   const provider = assertAIConfigured(env);
   const options = {
     messages,

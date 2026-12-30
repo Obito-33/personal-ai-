@@ -10,7 +10,7 @@
   let active = [];
   let activeId = null;
   let attachments = [];
-  let signedIn = false;
+  let signedIn = false;\n  let selectedModel = "";
   const pendingSaves = new Map();
 
   async function apiRequest(path, options = {}) {
@@ -288,7 +288,7 @@
       const response = await fetch(api.replace(/\/$/, "") + "/health", { cache: "no-store" });
       const info = await response.json();
       if (!response.ok || info.service !== "jesustyson-coding-agent-api") throw new Error("Health check failed.");
-      const name = info.model || "Unknown model";
+      const name = info.model || "Unknown model";\n      const allowedModels = ["@cf/google/gemma-4-26b-a4b-it", "@cf/nvidia/nemotron-3-120b-a12b"];\n      const storedModel = localStorage.getItem("jtai-model");\n      selectedModel = allowedModels.includes(storedModel) ? storedModel : name;\n      const selectedLabel = selectedModel.includes("nemotron") ? "Nemotron 3 120B" : "Gemma 4";
       const provider = info.provider || "Unknown provider";
       $("modelName").textContent = name;
       $("modelMenuName").textContent = name;
@@ -336,6 +336,18 @@
   $("showSettings").onclick = () => $("settingsModal").hidden = false;
   document.querySelectorAll("[data-close]").forEach(button => {
     button.onclick = () => { const modal = $(button.dataset.close); if (modal) modal.hidden = true; };
+  });
+  document.querySelectorAll("[data-model-id]").forEach(button => {
+    button.addEventListener("click", () => {
+      selectedModel = button.dataset.modelId;
+      localStorage.setItem("jtai-model", selectedModel);
+      const label = button.dataset.modelLabel;
+      $("modelName").textContent = label;
+      $("modelMenuName").textContent = label;
+      document.querySelectorAll("[data-model-id]").forEach(item => item.classList.toggle("active", item === button));
+      $("modelMenu").hidden = true;
+      $("modelSelect").setAttribute("aria-expanded", "false");
+    });
   });
   $("modelSelect").onclick = () => {
     $("modelMenu").hidden = !$("modelMenu").hidden;
@@ -552,7 +564,7 @@ async function send(text) {
         }
         const result = await apiRequest("/api/chat", {
           method: "POST",
-          body: JSON.stringify({ messages: chatMessages })
+          body: JSON.stringify({ messages: chatMessages, model: selectedModel || undefined })
         });
         const reply = typeof result.reply === "string" && result.reply.trim()
           ? result.reply.trim()
