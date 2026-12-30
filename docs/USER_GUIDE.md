@@ -8,7 +8,7 @@ Install the JESUSTYSON AI GitHub App on the repository you want to inspect. In t
 
 ## Ask for a coding change
 
-Describe one task in English, Tamil, or Tanglish. You can attach up to three small text files (4 KB each, 9 KB total); their contents are included in the task prompt. The agent reads a bounded set of files from the selected `main` commit and saves a model-generated plan. The current service does not stream responses.
+Describe one task in English, Tamil, or Tanglish. You can attach up to three small text files (4 KB each, 9 KB total); their contents are included in the task prompt. The agent reads a bounded set of files from the selected `main` commit and saves a model-generated plan. The chat API supports authenticated incremental response streaming; older browsers or API failures can fall back to the JSON chat route.
 
 Select **Prepare file changes** after reviewing the plan. The agent may propose up to 20 bounded file operations in a task workspace. Inspect each line diff, edit pending file contents if needed, and check the task status. No selected repository code is run by this service.
 
@@ -18,4 +18,4 @@ Only when the proposed changes are ready, review the file list, commit message, 
 
 ## Chats and local data
 
-New chat, search, rename, and delete manage browser-local conversation history. The current follow-up source also syncs conversations to D1 after sign-in; that change is awaiting deployment. The Usage panel reports conversation/message counts, not provider token totals. Task history and pending edits are saved in D1 and can be reopened from the coding workspace.
+New chat, search, rename, and delete manage browser-local conversation history. After sign-in, authenticated conversations sync to D1; browser-local history remains available. The Usage panel reports conversation/message counts, not provider token totals. Task history and pending edits are saved in D1 and can be reopened from the coding workspace.
