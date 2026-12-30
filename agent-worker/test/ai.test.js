@@ -98,3 +98,21 @@ test("normalizes legacy response text when the choices array is absent", () => {
   const normalized = normalizeModelMessage({ response: "Repository analysis" });
   assert.equal(normalized.content, "Repository analysis");
 });
+
+test("multimodal image payloads are budgeted without counting base64 as text tokens", async () => {
+  let reservation = 0;
+  const env = {
+    WORKERS_AI_FREE_PLAN_CONFIRMED: "true",
+    DB: { prepare: () => ({ bind: (...values) => ({ run: async () => { reservation = values[2]; return { meta: { changes: 1 } }; } }) }) },
+    AI: { run: async (_model, options) => {
+      assert.equal(options.messages[1].content[1].type, "image_url");
+      return { choices: [{ message: { content: "Screen analyzed." } }] };
+    } }
+  };
+  const result = await complete(env, [
+    { role: "system", content: "Analyze this image." },
+    { role: "user", content: [{ type: "text", text: "Describe the screenshot." }, { type: "image_url", image_url: { url: "data:image/jpeg;base64," + "A".repeat(400_000) } }] }
+  ], [], DEFAULT_MODEL, 500);
+  assert.equal(result.content, "Screen analyzed.");
+  assert.ok(reservation > 0 && reservation < 7_000);
+});
