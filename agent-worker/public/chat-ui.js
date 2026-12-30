@@ -171,6 +171,21 @@
     if (role === "assistant") renderMarkdown(bubble, text);
     else bubble.textContent = text;
     row.append(bubble);
+    if (role === "assistant" && "speechSynthesis" in window) {
+      const speak = document.createElement("button");
+      speak.type = "button";
+      speak.textContent = "🔊";
+      speak.title = "Read response aloud";
+      speak.setAttribute("aria-label", "Read response aloud");
+      speak.style.cssText = "border:0;background:transparent;color:var(--muted,#888);cursor:pointer;padding:6px;margin-left:6px";
+      speak.addEventListener("click", () => {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(String(text));
+        utterance.lang = /[\\u0B80-\\u0BFF]/.test(String(text)) ? "ta-IN" : "en-IN";
+        window.speechSynthesis.speak(utterance);
+      });
+      row.append(speak);
+    }
     messages.append(row);
     messages.scrollTop = messages.scrollHeight;
     welcome.hidden = true;
@@ -347,6 +362,32 @@
   document.querySelectorAll("[data-prompt]").forEach(button => {
     button.onclick = () => { input.value = button.dataset.prompt; input.focus(); };
   });
+
+  const voiceButton = document.createElement("button");
+  voiceButton.type = "button";
+  voiceButton.textContent = "🎙 Voice";
+  voiceButton.className = "attach-btn";
+  voiceButton.setAttribute("aria-label", "Start voice input");
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  voiceButton.addEventListener("click", () => {
+    if (!SpeechRecognition) {
+      voiceButton.textContent = "Voice unavailable";
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = "ta-IN";
+    recognition.interimResults = true;
+    recognition.onstart = () => { voiceButton.textContent = "Listening…"; };
+    recognition.onresult = event => {
+      const transcript = [...event.results].map(result => result[0].transcript).join(" ");
+      input.value = transcript;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    recognition.onerror = () => { voiceButton.textContent = "🎙 Voice"; };
+    recognition.onend = () => { voiceButton.textContent = "🎙 Voice"; input.focus(); };
+    recognition.start();
+  });
+  $("chatForm").querySelector(".composer-tools").insertBefore(voiceButton, $("sendMessage"));
 
   const attachButton = $("attachFiles");
   const filePicker = $("filePicker");

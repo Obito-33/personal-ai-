@@ -1,4 +1,4 @@
-# JESUSTYSON AI coding agent
+# JESUSTYSON GOLD AI
 
 A private, single-user coding workspace for GitHub account `Obito-33`. The service plans and prepares reviewed file changes through a Cloudflare Worker, D1, Queues, Workers AI, and a least-privilege GitHub App.
 
