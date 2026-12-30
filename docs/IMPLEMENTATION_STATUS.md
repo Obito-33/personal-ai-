@@ -10,7 +10,7 @@ Audited code commit: `d1d6ae9fdd4ea52dbd94b9071e5ad09275f9c322`
 | Area | Status | Current evidence and remaining work |
 | --- | --- | --- |
 | Branch policy | Verified | GitHub branch search returned only `main`. No alternate branch was created or used. |
-| CI | Passing | Latest Coding Agent CI run #119 completed successfully. Worker suite: 76/76 tests passed; root API suite: 5/5 passed. Syntax and repository-level checks passed. Syntax and repository-level checks passed. |
+| CI | Passing | Latest Coding Agent CI run #119 completed successfully. Worker suite: 76/76 tests passed; root API suite: 5/5 passed. Syntax and repository-level checks passed. |
 | Worker deployment | Passing | Latest Worker deploy run #89 completed successfully; D1 migration step passed and deployed `/health` returned `ok:true` and `aiReady:true`. This deployment includes authenticated SSE task progress and the `Last-Event-ID` CORS allowance. |
 | Runtime AI readiness | Verified at deployment | Health response reported Workers AI, model `@cf/google/gemma-4-26b-a4b-it`, and `aiReady:true`. This confirms configuration/readiness, not unlimited capacity or unlimited usage. |
 | Chat frontend | Implemented, visual QA pending | Chat UI, local chat history, rename/delete/search, Markdown/code rendering, copy, bounded text attachments, usage/settings areas, model/provider readiness display, and mobile responsive CSS exist. Automated asset parity is passing; no live browser/mobile visual test was performed in this audit. |
@@ -42,9 +42,9 @@ Audited code commit: `d1d6ae9fdd4ea52dbd94b9071e5ad09275f9c322`
 
 ## Latest verification evidence
 
-- HEAD commit: `36aacaef38beddaafb5f44a42eb40fa8399e9320` — API internal-error detail hardening.
-- Coding Agent CI run #99: success (the new task-stream change is under a fresh CI run; see latest GitHub Actions status).
-- Worker test suite: 69 passed, 0 failed.
+- Latest audited code commit: `d1d6ae9fdd4ea52dbd94b9071e5ad09275f9c322` — authenticated task-progress SSE and resumable CORS header.
+- Coding Agent CI run #119: success.
+- Worker test suite: 76 passed, 0 failed.
 - Root API test suite: 5 passed, 0 failed.
 - Worker deploy run #89: success; D1 migration and deployed API health check passed.
 - Remote D1 migration step: `No migrations to apply`.
