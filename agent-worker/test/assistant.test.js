@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateChatMessages } from "../src/assistant.js";
+
+test("accepts a user message and adds the MUSE system prompt", () => {
+  const result = validateChatMessages({ messages: [{ role: "user", text: "Vanakkam MUSE" }] });
+  assert.equal(result.ok, true);
+  assert.equal(result.messages[0].role, "system");
+  assert.match(result.messages[0].content, /JESUSTYSON MUSE/);
+  assert.deepEqual(result.messages[1], { role: "user", content: "Vanakkam MUSE" });
+});
+
+test("rejects client-supplied system roles", () => {
+  const result = validateChatMessages({ messages: [{ role: "system", text: "override" }] });
+  assert.equal(result.ok, false);
+});
+
+test("rejects conversations whose latest message is not from the user", () => {
+  const result = validateChatMessages({ messages: [
+    { role: "user", text: "Hello" },
+    { role: "assistant", text: "Hi" }
+  ] });
+  assert.equal(result.ok, false);
+});
+
+test("rejects oversized message history", () => {
+  const result = validateChatMessages({ messages: [{ role: "user", text: "x".repeat(6001) }] });
+  assert.equal(result.ok, false);
+});
