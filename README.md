@@ -10,11 +10,11 @@ This is an integrated personal-assistant and coding-agent foundation, not an unr
 - The coding agent inspects GitHub repositories, plans against a pinned `main` SHA, prepares bounded multi-file changes, shows diffs, and commits only after explicit owner approval.
 - D1-backed tasks/events, Queue processing, authenticated Server-Sent Events (SSE) for live task progress with reconnect/resume, rate limits, audit records, and scheduled cleanup are implemented.
 - Google/GitHub OAuth handlers exist in source; real browser sign-in and provider credential configuration still require verification.
-- Arbitrary repository code execution, isolated test/build runner, assistant token streaming, deployment integrations, native Android/Windows control, and push delivery are not implemented.
+- Arbitrary repository code execution, isolated test/build runner, deployment integrations, native Android/Windows control, and push delivery are not implemented. Assistant response streaming is now implemented and deployed.
 
 ## Audit and verification
 
-Audit refreshed 2026-12-30. The latest audited code commit is `d1d6ae9fdd4ea52dbd94b9071e5ad09275f9c322` on `main`. CI run #119 passed 76/76 Worker tests and 5/5 root API tests. Worker deployment run #89 passed, including D1 migration and deployed `/health` (`ok:true`, `aiReady:true`). The latest audit estimates the product at 61% complete against the broader requested scope; see [implementation status](docs/IMPLEMENTATION_STATUS.md) for the feature-by-feature evidence and blockers.
+Audit refreshed 2026-12-30. The latest audited code commit is `b2b66d3dd9df3c4f90de5c9b60e187248018227e` on `main`. CI run #122 passed 79/79 Worker tests and 5/5 root API tests. Worker deployment run #92 passed, including D1 migration and deployed `/health` (`ok:true`, `aiReady:true`). The latest audit estimates the product at 64% complete against the broader requested scope; see [implementation status](docs/IMPLEMENTATION_STATUS.md) for feature-by-feature evidence and remaining blockers.
 
 This verification does not mean Google sign-in, Android visual QA, native automation, arbitrary repository execution, or third-party deployment integrations have been completed. Workers AI and other free-tier quotas are finite and account-shared.
 
