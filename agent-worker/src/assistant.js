@@ -158,6 +158,7 @@ export async function createAssistantReply(env, value, memories = [], requestedM
       const name = call.function?.name || call.name;
       const args = parseToolArguments(call.function?.arguments ?? call.arguments);
       let toolResult;
+      try {
       if (name === "web_search" && searchCalls < MAX_SEARCH_CALLS && userId &&
           typeof args.query === "string" && args.query.trim()) {
         searchCalls++;
@@ -200,6 +201,17 @@ export async function createAssistantReply(env, value, memories = [], requestedM
             ? "Search unavailable: the per-turn search limit is reached or the query is invalid."
             : "Personal tool unavailable: the per-turn limit is reached or the arguments are invalid."
         };
+      }
+      } catch {
+        toolResult = {
+          ok: false,
+          error: name === "web_search"
+            ? "Web search failed temporarily. Continue using the available conversation context."
+            : "The personal action failed temporarily. No successful change should be assumed."
+        };
+      }
+      if (!call.id) {
+        throw new Error("The model returned a tool call without an ID. Please retry the request.");
       }
       const toolMessage = {
         role: "tool",
