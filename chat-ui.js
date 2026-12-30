@@ -392,16 +392,27 @@
   const attachButton = $("attachFiles");
   const filePicker = $("filePicker");
   attachButton.onclick = () => filePicker.click();
+  filePicker.accept = ".txt,.md,.csv,.json,.js,.ts,.html,.css,.py,.pdf,text/plain,text/markdown,application/pdf";
   filePicker.addEventListener("change", async () => {
     const chosen = [...filePicker.files].slice(0, 3);
-    let total = 0;
-    attachments = [];
+    let total = 0; attachments = [];
     for (const file of chosen) {
-      if (file.size > 4000 || total + file.size > 9000) continue;
-      const content = await file.text();
-      if (content.includes("\u0000")) continue;
-      attachments.push({ name: file.name, content });
-      total += file.size;
+      if (file.size > 2 * 1024 * 1024 || total + file.size > 3 * 1024 * 1024) continue;
+      try {
+        let content = "";
+        if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+          if (!window.pdfjsLib) throw new Error("PDF reader did not load. Refresh and try again.");
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+          const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise, pages = [];
+          for (let n = 1; n <= Math.min(pdf.numPages, 12); n++) {
+            const page = await pdf.getPage(n), text = await page.getTextContent();
+            pages.push(text.items.map(item => item.str || "").join(" "));
+          }
+          content = "[PDF text from " + Math.min(pdf.numPages, 12) + " of " + pdf.numPages + " pages]\n" + pages.join("\n");
+        } else content = await file.text();
+        if (content.includes("\u0000")) continue;
+        attachments.push({ name: file.name, content: content.slice(0, 5000) }); total += file.size;
+      } catch (error) { addMessage("assistant", "Could not read " + file.name + ": " + error.message); }
     }
     attachButton.textContent = attachments.length ? "＋ " + attachments.length + " attached" : "＋ Attach files";
   });
@@ -429,7 +440,51 @@
     setTimeout(() => observer.disconnect(), 15 * 60 * 1000);
   }
 
-  async function send(text) {
+    async function handleGoldCommand(command) {
+    const match = command.trim().match(/^\/(remember|memories|forget|remind|reminders|done|search|image)(?:\s+([\s\S]*))?$/i);
+    if (!match) return false;
+    const name = match[1].toLowerCase(), arg = (match[2] || "").trim();
+    const show = text => { addMessage("assistant", text); active.push({ role: "assistant", text }); save(); };
+    if (!signedIn) { show("Sign in with the authorized GitHub account first to use GOLD memory, reminders, search and image generation."); return true; }
+    try {
+      if (name === "remember") {
+        if (!arg) { show("Usage: /remember your preference or note"); return true; }
+        const r = await apiRequest("/api/memory", { method: "POST", body: JSON.stringify({ content: arg }) }); show("Saved memory. ID: " + r.memory.memory_id);
+      } else if (name === "memories") {
+        const r = await apiRequest("/api/memory");
+        show(r.memories.length ? "Your saved memories:\n" + r.memories.map(x => "- " + x.content + "\n  ID: " + x.memory_id).join("\n") : "No saved memories yet. Use /remember followed by a note.");
+      } else if (name === "forget") {
+        if (!/^[0-9a-f-]{36}$/i.test(arg)) { show("Usage: /forget MEMORY_ID (use /memories to see IDs)"); return true; }
+        await apiRequest("/api/memory/" + encodeURIComponent(arg), { method: "DELETE" }); show("Memory deleted.");
+      } else if (name === "remind") {
+        const p = arg.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s*\|\s*(.{1,160})$/);
+        if (!p) { show("Usage: /remind YYYY-MM-DD HH:mm | reminder title (device local time)"); return true; }
+        const due = new Date(p[1] + "T" + p[2] + ":00");
+        if (!Number.isFinite(due.getTime())) { show("Invalid date or time."); return true; }
+        const r = await apiRequest("/api/reminders", { method: "POST", body: JSON.stringify({ title: p[3].trim(), due_at: Math.floor(due.getTime() / 1000) }) });
+        show("Reminder saved for " + due.toLocaleString() + ". ID: " + r.reminder.reminder_id);
+      } else if (name === "reminders") {
+        const r = await apiRequest("/api/reminders");
+        show(r.reminders.length ? "Your reminders:\n" + r.reminders.map(x => "- [" + x.status + "] " + x.title + " — " + new Date(x.due_at * 1000).toLocaleString() + "\n  ID: " + x.reminder_id).join("\n") : "No reminders yet. Use /remind YYYY-MM-DD HH:mm | title.");
+      } else if (name === "done") {
+        if (!/^[0-9a-f-]{36}$/i.test(arg)) { show("Usage: /done REMINDER_ID (use /reminders to see IDs)"); return true; }
+        await apiRequest("/api/reminders/" + encodeURIComponent(arg) + "/complete", { method: "POST", body: "{}" }); show("Reminder marked complete.");
+      } else if (name === "search") {
+        if (!arg) { show("Usage: /search your query"); return true; }
+        const r = await apiRequest("/api/search", { method: "POST", body: JSON.stringify({ query: arg }) });
+        show(r.results.length ? "Web results for: " + arg + "\n" + r.results.map((x,i) => (i+1) + ". " + x.title + "\n" + x.url + (x.snippet ? "\n" + x.snippet : "")).join("\n\n") : "No search results found for: " + arg);
+      } else if (name === "image") {
+        if (!arg) { show("Usage: /image describe the image you want"); return true; }
+        const r = await apiRequest("/api/images", { method: "POST", body: JSON.stringify({ prompt: arg }) });
+        const label = "Generated image: " + arg, bubble = addMessage("assistant", label), img = document.createElement("img");
+        img.src = r.dataURI; img.alt = arg; img.loading = "lazy"; img.style.cssText = "display:block;max-width:min(100%,640px);max-height:640px;border-radius:12px;margin-top:10px";
+        bubble.append(img); active.push({ role: "assistant", text: label }); save();
+      }
+    } catch (error) { show("GOLD command failed: " + (error.message || "Please try again.")); }
+    return true;
+  }
+
+async function send(text) {
     const clean = text.trim();
     if (!clean) return;
     const userDisplay = clean;
@@ -443,6 +498,8 @@
     input.value = ""; input.style.height = "auto";
     attachments = []; attachButton.textContent = "＋ Attach files"; filePicker.value = "";
     save();
+
+    if (await handleGoldCommand(clean)) return;
 
     const repo = $("chatRepo").value.trim();
     if (!repo) {
@@ -497,4 +554,5 @@
   });
   $("profileState").textContent = "Sign in to code repositories";
   loadModelInfo();
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("./sw.js").catch(() => {});
 })();

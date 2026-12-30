@@ -1,0 +1,6 @@
+{
+  "id": "./", "name": "JESUSTYSON GOLD AI", "short_name": "GOLD AI",
+  "description": "Your personal AI assistant", "start_url": "./", "scope": "./",
+  "display": "standalone", "background_color": "#171717", "theme_color": "#212121",
+  "icons": [{ "src": "gold-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
