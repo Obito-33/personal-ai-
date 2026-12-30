@@ -134,7 +134,7 @@ test("GOLD reports personal tool database failures to the model and continues th
   let calls = 0;
   const env = {
     WORKERS_AI_FREE_PLAN_CONFIRMED: "true",
-    DB: { prepare() { throw new Error("database internals must not be exposed"); } },
+    DB: { prepare(sql) { if (sql.includes("INSERT INTO rate_limits")) return { bind() { return { async run() { return { meta: { changes: 1 } }; } }; } }; throw new Error("database internals must not be exposed"); } },
     AI: { async run(model, options) {
       calls++;
       seen.push(options.messages);
