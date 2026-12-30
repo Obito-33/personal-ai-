@@ -605,10 +605,35 @@ async function send(text) {
           body: JSON.stringify({ messages: chatMessages, model: selectedModel || undefined })
         });
         if (!response.ok) {
+          if ([404, 405, 501].includes(response.status)) {
+            const fallback = await apiRequest("/api/chat", {
+              method: "POST",
+              body: JSON.stringify({ messages: chatMessages, model: selectedModel || undefined })
+            });
+            const fallbackReply = typeof fallback.reply === "string" ? fallback.reply.trim() : "";
+            if (!fallbackReply) throw new Error("GOLD returned an empty response. Please try again.");
+            thinking.replaceChildren();
+            renderMarkdown(thinking, fallbackReply);
+            active.push({ role: "assistant", text: fallbackReply });
+            save();
+            return;
+          }
           const failure = await response.json().catch(() => ({}));
           throw new Error(failure.error || "GOLD could not start a streamed response.");
         }
-        if (!response.body?.getReader) throw new Error("This browser does not support response streaming.");
+        if (!response.body?.getReader) {
+          const fallback = await apiRequest("/api/chat", {
+            method: "POST",
+            body: JSON.stringify({ messages: chatMessages, model: selectedModel || undefined })
+          });
+          const fallbackReply = typeof fallback.reply === "string" ? fallback.reply.trim() : "";
+          if (!fallbackReply) throw new Error("GOLD returned an empty response. Please try again.");
+          thinking.replaceChildren();
+          renderMarkdown(thinking, fallbackReply);
+          active.push({ role: "assistant", text: fallbackReply });
+          save();
+          return;
+        }
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
