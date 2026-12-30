@@ -594,7 +594,7 @@ export async function getTask(env, taskId, userId) {
   if (!task) return null;
   const [events, changes] = await Promise.all([
     env.DB.prepare(
-      "SELECT event_type, detail, created_at FROM task_events WHERE task_id = ? ORDER BY created_at"
+      "SELECT rowid AS sequence, event_type, detail, created_at FROM task_events WHERE task_id = ? ORDER BY rowid"
     ).bind(taskId).all(),
     listTaskChanges(env, taskId)
   ]);
