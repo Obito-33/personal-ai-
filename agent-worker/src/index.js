@@ -5,6 +5,7 @@ import { recordAudit } from "./audit.js";
 import { DEFAULT_MODEL, assertAIConfigured } from "./ai.js";
 import { createAssistantReply } from "./assistant.js";
 import { deleteConversation, listConversations, saveConversation } from "./conversations.js";
+import { addMemory, deleteMemory, listMemories, addReminder, listReminders, completeReminder, deleteReminder, markDueReminders } from "./personal.js";
 import { approveAndCommitTask } from "./commits.js";
 import {
   finishGithubLogin, finishGoogleLogin, logout, requireSession,
@@ -91,10 +92,45 @@ export default {
         const body = await readJson(request, 100_000);
         if (!body.ok) return withCors(json({ error: body.error }, body.status), request, env);
         try {
-          const reply = await createAssistantReply(env, body.value);
+          const memories = await listMemories(env, auth.userId, 12);
+          const reply = await createAssistantReply(env, body.value, memories);
           await recordAudit(env.DB, auth.userId, "assistant.chat", "workers-ai");
           return withCors(json({ reply, model: env.MODEL_NAME || DEFAULT_MODEL }), request, env);
         } catch (error) { return withCors(errorResponse(error), request, env); }
+      }
+      if (url.pathname === "/api/memory" && request.method === "GET") {
+        return withCors(json({ memories: await listMemories(env, auth.userId, 100) }), request, env);
+      }
+      if (url.pathname === "/api/memory" && request.method === "POST") {
+        const body = await readJson(request, 4_000);
+        if (!body.ok) return withCors(json({ error: body.error }, body.status), request, env);
+        const result = await addMemory(env, auth.userId, body.value);
+        if (result.ok) await recordAudit(env.DB, auth.userId, "memory.saved", result.memory.memory_id);
+        return withCors(json(result.ok ? result : { error: result.error }, result.status || 201), request, env);
+      }
+      const memoryMatch = url.pathname.match(/^\\/api\\/memory\\/([0-9a-f-]{36})$/i);
+      if (memoryMatch && request.method === "DELETE") {
+        const deleted = await deleteMemory(env, auth.userId, memoryMatch[1]);
+        return withCors(deleted ? json({ deleted: true }) : json({ error: "Memory not found." }, 404), request, env);
+      }
+      if (url.pathname === "/api/reminders" && request.method === "GET") {
+        return withCors(json({ reminders: await listReminders(env, auth.userId) }), request, env);
+      }
+      if (url.pathname === "/api/reminders" && request.method === "POST") {
+        const body = await readJson(request, 4_000);
+        if (!body.ok) return withCors(json({ error: body.error }, body.status), request, env);
+        const result = await addReminder(env, auth.userId, body.value);
+        if (result.ok) await recordAudit(env.DB, auth.userId, "reminder.created", result.reminder.reminder_id);
+        return withCors(json(result.ok ? result : { error: result.error }, result.status || 201), request, env);
+      }
+      const reminderMatch = url.pathname.match(/^\\/api\\/reminders\\/([0-9a-f-]{36})(?:\\/(complete))?$/i);
+      if (reminderMatch && request.method === "POST" && reminderMatch[2] === "complete") {
+        const completed = await completeReminder(env, auth.userId, reminderMatch[1]);
+        return withCors(completed ? json({ completed: true }) : json({ error: "Reminder not found." }, 404), request, env);
+      }
+      if (reminderMatch && request.method === "DELETE" && !reminderMatch[2]) {
+        const deleted = await deleteReminder(env, auth.userId, reminderMatch[1]);
+        return withCors(deleted ? json({ deleted: true }) : json({ error: "Reminder not found." }, 404), request, env);
       }
       if (url.pathname === "/api/repositories" && request.method === "GET") {
         try {
@@ -220,6 +256,6 @@ export default {
   },
 
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(cleanup(env.DB));
+    ctx.waitUntil(Promise.all([cleanup(env.DB), markDueReminders(env)]));
   }
 };

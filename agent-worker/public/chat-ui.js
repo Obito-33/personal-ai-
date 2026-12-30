@@ -445,8 +445,33 @@
     save();
     const repo = $("chatRepo").value.trim();
     if (!repo) {
-      const reply = "To work on code, paste the GitHub repository URL above, then send your instruction. You can connect GitHub to browse repositories installed for the app.";
-      addMessage("assistant", reply); active.push({ role: "assistant", text: reply }); save(); return;
+      const thinking = addMessage("assistant", "GOLD is thinking…");
+      try {
+        const chatMessages = active.slice(-12).map(message => ({
+          role: message.role,
+          text: message.text
+        }));
+        if (chatMessages.length && taskPrompt !== clean) {
+          chatMessages[chatMessages.length - 1].text = taskPrompt;
+        }
+        const result = await apiRequest("/api/chat", {
+          method: "POST",
+          body: JSON.stringify({ messages: chatMessages })
+        });
+        const reply = typeof result.reply === "string" && result.reply.trim()
+          ? result.reply.trim()
+          : "GOLD returned an empty response. Please try again.";
+        thinking.replaceChildren();
+        renderMarkdown(thinking, reply);
+        active.push({ role: "assistant", text: reply });
+        save();
+      } catch (error) {
+        const reply = "GOLD couldn't reply: " + (error.message || "Please try again.");
+        thinking.textContent = reply;
+        active.push({ role: "assistant", text: reply });
+        save();
+      }
+      return;
     }
     $("legacyWorkspace").hidden = false;
     $("repository-url").value = repo;
