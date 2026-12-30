@@ -59,6 +59,7 @@ test("conversation write methods are allowed by the credentialed CORS preflight"
   assert.equal(response.status, 204);
   assert.match(response.headers.get("Access-Control-Allow-Methods"), /PUT/);
   assert.match(response.headers.get("Access-Control-Allow-Methods"), /DELETE/);
+  assert.match(response.headers.get("Access-Control-Allow-Headers"), /Last-Event-ID/);
 });
 
 test("protected routes reject another origin before reading a session", async () => {
