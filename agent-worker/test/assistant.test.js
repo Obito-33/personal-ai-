@@ -27,3 +27,11 @@ test("rejects oversized message history", () => {
   const result = validateChatMessages({ messages: [{ role: "user", text: "x".repeat(6001) }] });
   assert.equal(result.ok, false);
 });
+test("rejects more than twelve recent messages", () => {
+  const messages = Array.from({ length: 13 }, (_, index) => ({
+    role: index % 2 === 0 ? "user" : "assistant",
+    text: "message " + index
+  }));
+  const result = validateChatMessages({ messages });
+  assert.equal(result.ok, false);
+});
