@@ -290,10 +290,10 @@
       const info = await response.json();
       if (!response.ok || info.service !== "jesustyson-coding-agent-api") throw new Error("Health check failed.");
       const name = info.model || "Unknown model";
-      const allowedModels = ["@cf/google/gemma-4-26b-a4b-it", "@cf/nvidia/nemotron-3-120b-a12b"];
+      const allowedModels = ["@cf/google/gemma-4-26b-a4b-it"];
       const storedModel = localStorage.getItem("jtai-model");
       selectedModel = allowedModels.includes(storedModel) ? storedModel : name;
-      const selectedLabel = selectedModel.includes("nemotron") ? "Nemotron 3 120B" : "Gemma 4";
+      const selectedLabel = "Gemma 4";
       const provider = info.provider || "Unknown provider";
       $("modelName").textContent = name;
       $("modelMenuName").textContent = name;
@@ -489,7 +489,7 @@
   }
 
   async function handleGoldCommand(command) {
-    const match = command.trim().match(/^\/(remember|memories|forget|remind|reminders|done|search|image|notifications|help)(?:\s+([\s\S]*))?$/i);
+    const match = command.trim().match(/^\/(remember|memories|forget|remind|reminders|done|search|image|screen|notifications|help)(?:\s+([\s\S]*))?$/i);
     if (!match) return false;
     const name = match[1].toLowerCase(), arg = (match[2] || "").trim();
     const show = text => { addMessage("assistant", text); active.push({ role: "assistant", text }); save(); };
@@ -521,13 +521,35 @@
         if (!arg) { show("Usage: /search your query"); return true; }
         const r = await apiRequest("/api/search", { method: "POST", body: JSON.stringify({ query: arg }) });
         show(r.results.length ? "Web results for: " + arg + "\n" + r.results.map((x,i) => (i+1) + ". " + x.title + "\n" + x.url + (x.snippet ? "\n" + x.snippet : "")).join("\n\n") : "No search results found for: " + arg);
+      } else if (name === "screen") {
+        if (!navigator.mediaDevices?.getDisplayMedia) { show("Screen sharing is not supported in this browser. Try Chrome or Edge on a supported device."); return true; }
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getDisplayMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+          const track = stream.getVideoTracks()[0];
+          if (!track) throw new Error("No screen was selected.");
+          const video = document.createElement("video");
+          video.srcObject = stream; video.muted = true; video.playsInline = true;
+          await video.play();
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          const scale = Math.min(1, 1280 / video.videoWidth, 720 / video.videoHeight);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+          canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+          canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+          const image = canvas.toDataURL("image/jpeg", 0.68);
+          stream.getTracks().forEach(item => item.stop()); stream = null;
+          const result = await apiRequest("/api/vision", { method: "POST", body: JSON.stringify({ prompt: arg, image }) });
+          show(result.reply || "GOLD could not read the screen.");
+        } catch (error) { show("Screen analysis stopped: " + (error.message || "Please try again.")); }
+        finally { if (stream) stream.getTracks().forEach(item => item.stop()); }
       } else if (name === "notifications") {
         if (!("Notification" in window)) { show("This browser does not support notifications."); return true; }
         const permission = await Notification.requestPermission();
         if (permission === "granted") { show("GOLD reminders notifications enabled while this app is open."); await pollDueReminders(); startReminderPolling(); }
         else show("Notifications were not enabled. Allow notifications in your browser settings and try again.");
       } else if (name === "help") {
-        show("GOLD commands:\n/remember text · /memories · /forget UUID\n/remind YYYY-MM-DD HH:mm | title · /reminders · /done UUID\n/search query · /image prompt · /notifications");
+        show("GOLD commands:\n/remember text · /memories · /forget UUID\n/remind YYYY-MM-DD HH:mm | title · /reminders · /done UUID\n/search query · /image prompt · /screen [question] · /notifications");
       } else if (name === "image") {
         if (!arg) { show("Usage: /image describe the image you want"); return true; }
         const r = await apiRequest("/api/images", { method: "POST", body: JSON.stringify({ prompt: arg }) });
