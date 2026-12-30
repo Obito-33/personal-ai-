@@ -10,10 +10,10 @@ Audited code commit: `b2b66d3dd9df3c4f90de5c9b60e187248018227e`
 | Area | Status | Current evidence and remaining work |
 | --- | --- | --- |
 | Branch policy | Verified | GitHub branch search returned only `main`. No alternate branch was created or used. |
-| CI | Passing | Latest Coding Agent CI run #122 completed successfully. Worker suite: 79/79 tests passed; root API suite: 5/5 passed. Syntax and repository-level checks passed. |
-| Worker deployment | Passing | Latest Worker deploy run #92 completed successfully; D1 migration step passed and deployed `/health` returned `ok:true` and `aiReady:true`. This deployment includes authenticated task-progress SSE and assistant response streaming. |
+| CI | Passing | Latest Coding Agent CI run #124 completed successfully. Worker suite: 83/83 tests passed; root API suite: 5/5 passed. Syntax, PWA manifest/service-worker checks, and published-versus-Worker asset parity checks passed. |
+| Worker deployment | Passing | Latest Worker deploy run #94 completed successfully; D1 migration step passed and deployed `/health` returned `ok:true` and `aiReady:true`. This deployment includes authenticated task-progress SSE and assistant response streaming. |
 | Runtime AI readiness | Verified at deployment | Health response reported Workers AI, model `@cf/google/gemma-4-26b-a4b-it`, and `aiReady:true`. This confirms configuration/readiness, not unlimited capacity or unlimited usage. |
-| Chat frontend | Implemented, visual QA pending | Chat UI, local chat history, rename/delete/search, Markdown/code rendering, copy, bounded text attachments, usage/settings areas, model/provider readiness display, and mobile responsive CSS exist. Automated asset parity is passing; no live browser/mobile visual test was performed in this audit. |
+| PWA asset integrity | Automated checks passing | CI verifies the manifest parses, the declared icon exists, every precached shell asset exists, API/auth paths bypass the cache, and all six published/Worker mirrored asset pairs remain byte-identical. Real-device install and offline visual QA remain pending. |\n| Chat frontend | Implemented, visual QA pending | Chat UI, local chat history, rename/delete/search, Markdown/code rendering, copy, bounded text attachments, usage/settings areas, model/provider readiness display, and mobile responsive CSS exist. Automated asset parity is passing; no live browser/mobile visual test was performed in this audit. |
 | Voice | Partial/implemented in browser | Browser speech input and assistant read-aloud are present where supported. This is not a native always-on voice assistant. |
 | Personal memory | Implemented | Authenticated, user-scoped D1 memory create/list/delete APIs and bounded assistant tools exist. Writes/deletes require explicit user intent. |
 | Reminders | Implemented | Authenticated reminder create/list/complete/delete, scheduled due-state processing, and browser notifications while the app is open exist. Push delivery when the app is closed is not implemented. |
@@ -42,11 +42,11 @@ Audited code commit: `b2b66d3dd9df3c4f90de5c9b60e187248018227e`
 
 ## Latest verification evidence
 
-- Latest audited code commit: `b2b66d3dd9df3c4f90de5c9b60e187248018227e` — assistant response streaming, authenticated SSE route, tool-call aggregation, and legacy fallback.
-- Coding Agent CI run #122: success.
-- Worker test suite: 79 passed, 0 failed.
-- Root API test suite: 5 passed, 0 failed.
-- Worker deploy run #92: success; D1 migration step and deployed API health check passed.
+- Latest audited code commit: `806e99b453663dc18aa96768b4460e6f308fa0a0` — PWA/service-worker and published-asset integrity tests.
+- Coding Agent CI run #124: success.
+- Worker test suite: 83 passed, 0 failed.
+- Root API test suite: 5 passed, 0 failed.\n- GitHub Pages deployment run #218: success.
+- Worker deploy run #94: success; D1 migration step and deployed API health check passed.
 - Remote D1 migration step: `No migrations to apply`.
 - Deployed Worker health check: `{"ok":true,"service":"jesustyson-coding-agent-api","provider":"workers-ai","model":"@cf/google/gemma-4-26b-a4b-it","aiReady":true}`.
 - GitHub branch search: only `main`.
