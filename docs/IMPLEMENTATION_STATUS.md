@@ -1,17 +1,17 @@
 # GOLD AI — implementation status
 
-Audit refreshed: 2026-12-30 (task progress SSE added after the baseline audit)  
+Audit refreshed: 2026-12-30 (coding workspace picker and visibility fixes deployed)  
 Repository: `Obito-33/personal-ai-`  
 Audited branch: `main` only  
-Audited code commit: `b2b66d3dd9df3c4f90de5c9b60e187248018227e`
+Audited code commit: `92884b52004d5d86900ab5f379fb5bb531ff20a7`
 
 ## Verified status
 
 | Area | Status | Current evidence and remaining work |
 | --- | --- | --- |
 | Branch policy | Verified | GitHub branch search returned only `main`. No alternate branch was created or used. |
-| CI | Passing | Latest Coding Agent CI run #127 completed successfully. Worker suite: 85/85 tests passed; root API suite: 5/5 passed. Syntax, PWA manifest/service-worker checks, published-versus-Worker asset parity, and stream-cancellation checks passed. |
-| Worker deployment | Passing | Latest Worker deploy run #97 completed successfully; D1 migration step passed and deployed `/health` returned `ok:true` and `aiReady:true`. This deployment includes authenticated task-progress SSE, assistant response streaming, and provider-stream cancellation on client disconnect. |
+| CI | Passing | Latest Coding Agent CI run #137 completed successfully. Worker suite: 86/86 tests passed; root API suite: 5/5 passed. Syntax, PWA manifest/service-worker checks, published-versus-Worker asset parity, and stream-cancellation checks passed. |
+| Worker deployment | Passing | Latest Worker deploy run #107 completed successfully; D1 migration step passed and deployed `/health` returned `ok:true` and `aiReady:true`. This deployment includes authenticated task-progress SSE, assistant response streaming, and provider-stream cancellation on client disconnect. |
 | Runtime AI readiness | Verified at deployment | Health response reported Workers AI, model `@cf/google/gemma-4-26b-a4b-it`, and `aiReady:true`. This confirms configuration/readiness, not unlimited capacity or unlimited usage. |
 | PWA asset integrity | Automated checks passing | CI verifies the manifest parses, the declared icon exists, every precached shell asset exists, API/auth paths bypass the cache, and all six published/Worker mirrored asset pairs remain byte-identical. Real-device install and offline visual QA remain pending. |\n| Chat frontend | Implemented, visual QA pending | Chat UI, local chat history, rename/delete/search, Markdown/code rendering, copy, bounded text attachments, usage/settings areas, model/provider readiness display, and mobile responsive CSS exist. Automated asset parity is passing; no live browser/mobile visual test was performed in this audit. |
 | Voice | Partial/implemented in browser | Browser speech input and assistant read-aloud are present where supported. This is not a native always-on voice assistant. |
@@ -38,15 +38,15 @@ Audited code commit: `b2b66d3dd9df3c4f90de5c9b60e187248018227e`
 
 ## Overall completion estimate
 
-**65% complete / 35% remaining** — updated after assistant streaming cancellation and PWA integrity checks were implemented, tested, and deployed. This is a product-scope estimate, not a test pass rate. Core chat, personal tools, bounded research, image generation, screen analysis, PWA foundation, repository inspection, reviewable changes, approval-gated main commits, persistence, task-progress streaming, assistant response streaming with disconnect cancellation, CI, and Worker deployment are present. Remaining work includes safe isolated execution, selected-repository test/build automation, deployment integrations, native device automation, push delivery, and real-device/OAuth end-to-end QA.
+**68% complete / 32% remaining** — updated after assistant streaming cancellation and PWA integrity checks were implemented, tested, and deployed. This is a product-scope estimate, not a test pass rate. Core chat, personal tools, bounded research, image generation, screen analysis, PWA foundation, repository inspection, reviewable changes, approval-gated main commits, persistence, task-progress streaming, assistant response streaming with disconnect cancellation, CI, and Worker deployment are present. Remaining work includes safe isolated execution, selected-repository test/build automation, deployment integrations, native device automation, push delivery, and real-device/OAuth end-to-end QA.
 
 ## Latest verification evidence
 
-- Latest audited code commit: `2132373b910aecc87deb2e17d9574e30d26fa688` — safe cancellation for model response streams and pre-aborted reader lock regression coverage.
-- Coding Agent CI run #127: success.
-- Worker test suite: 85 passed, 0 failed.
-- Root API test suite: 5 passed, 0 failed.\n- GitHub Pages deployment run #224: success.
-- Worker deploy run #97: success; D1 migration step and deployed API health check passed.
+- Latest audited code commit: `92884b52004d5d86900ab5f379fb5bb531ff20a7` — coding workspace repository picker, explicit workspace entry point, root/Worker asset synchronization, and newline rendering cleanup.
+- Coding Agent CI run #137: success.
+- Worker test suite: 86 passed, 0 failed.
+- Root API test suite: 5 passed, 0 failed.\n- GitHub Pages deployment run #247: success.
+- Worker deploy run #107: success; D1 migration step and deployed API health check passed.
 - Remote D1 migration step: `No migrations to apply`.
 - Deployed Worker health check: `{"ok":true,"service":"jesustyson-coding-agent-api","provider":"workers-ai","model":"@cf/google/gemma-4-26b-a4b-it","aiReady":true}`.
 - GitHub branch search: only `main`.
