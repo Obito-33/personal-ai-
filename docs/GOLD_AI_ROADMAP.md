@@ -8,7 +8,7 @@
 - Free-first Workers AI configuration and per-user tool limits.
 
 ## Added in this implementation
-- Authenticated visual screen analysis through Gemma 4 using one user-selected browser screen-share frame; no mouse or keyboard control.\n- Authenticated web search through DuckDuckGo results with URL validation and a daily per-user cap.
+- Authenticated visual screen analysis through Gemma 4 using one user-selected browser screen-share frame; no mouse or keyboard control.\n- Authenticated web search through DuckDuckGo results with URL validation and a daily per-user cap; GOLD chat can now autonomously call the bounded web-search tool (up to two searches per turn) when current research is useful.
 - Authenticated FLUX.1 schnell image generation through Workers AI with a daily per-user cap.
 - PDF text extraction in the browser (up to 12 pages and bounded text) using PDF.js.
 - Installable PWA shell for Android and Windows browsers; AI and account features still require internet.
@@ -38,3 +38,11 @@
 - Workers AI uses Cloudflare's shared daily free allocation; no unlimited use is promised.
 - PDF extraction runs locally in the browser and is bounded to 12 pages / 5,000 characters per file.
 - GitHub commits remain approval-gated and target main only.
+
+## Autonomous research update — 2026-12-30
+
+- The chat orchestration now exposes a server-side `web_search` function to the model and executes valid tool calls through the existing authenticated, rate-limited search service.
+- Search is bounded to two calls per turn and four model/tool rounds. Search output is passed back as untrusted data; URLs are validated by the existing search service.
+- The authenticated user ID is passed from the chat route into the orchestrator so the existing per-user daily search quota is enforced.
+- Added a regression test for the system-prompt research policy. GitHub Actions CI and Worker deployment are triggered by the commits; verify their final conclusions before claiming the updated Worker is live.
+- This is bounded web research, not general-purpose browser interaction, account creation, or computer control.
