@@ -43,3 +43,12 @@ test("advertises autonomous bounded web research in the GOLD system prompt", () 
   assert.match(result.messages[0].content, /two web searches/);
   assert.match(result.messages[0].content, /untrusted data/);
 });
+
+test("GOLD system prompt gates personal memory and reminder actions", () => {
+  const result = validateChatMessages({ messages: [{ role: "user", text: "Remember this and remind me later" }] });
+  assert.equal(result.ok, true);
+  assert.match(result.messages[0].content, /explicitly asks you to remember\/save it/);
+  assert.match(result.messages[0].content, /clearly asks to be reminded/);
+  assert.match(result.messages[0].content, /never invent a due date or time/);
+  assert.match(result.messages[0].content, /Never save sensitive credentials or secrets/);
+});
