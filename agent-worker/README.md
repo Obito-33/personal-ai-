@@ -13,7 +13,7 @@ A separate Cloudflare Worker API for the GitHub Pages coding workspace. The fron
 - Provider-neutral model adapter. Workers AI is the default; planning and implementation can only read selected repository files. After the owner starts implementation, the agent may create or replace up to 20 text files and propose deletions or renames in a persistent, task-scoped D1 workspace (maximum 400 KB total). The UI shows line-level additions and removals and lets the owner revise pending create/update files in place; all changes remain pending until explicit commit approval.
 - Strict origin checks, bounded request bodies/file reads, prompt-injection boundaries, and GitHub rate-limit reporting.
 - Scheduled cleanup for expired sessions and old audit records.
-- Tests for allowlisting, request/origin checks, path traversal, model cost guards, and workspace assets.
+- Tests for allowlisting, request/origin checks, path traversal, model cost guards, workspace assets, PWA manifest/service-worker integrity, and byte-identical root/Worker frontend assets.
 
 The repository also includes `.github/workflows/coding-agent-ci.yml`, which checks the coding-agent source syntax and runs its own unit tests on changes. This CI is not a test runner for arbitrary selected repositories.
 
@@ -82,4 +82,4 @@ Requires Node.js 20+:
 - node --check src/index.js
 - npx wrangler dev after preparing a local D1 binding and .dev.vars
 
-The Worker was deployed successfully in run #92 for code commit `b2b66d3dd9df3c4f90de5c9b60e187248018227e`; D1 migration and deployed `/health` checks passed. CI run #122 also passed (79/79 Worker tests and 5/5 root API tests). Documentation-only commits after that code commit do not trigger a Worker deployment. Re-check GitHub Actions after every future source change.
+The Worker was deployed successfully in run #94 for repository commit `806e99b453663dc18aa96768b4460e6f308fa0a0`; D1 migration and deployed `/health` checks passed. CI run #124 also passed (83/83 Worker tests and 5/5 root API tests). GitHub Pages deployment run #218 also succeeded. Documentation-only commits after that code commit do not trigger a Worker deployment. Re-check GitHub Actions after every future source change.
