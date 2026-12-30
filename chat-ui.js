@@ -394,7 +394,7 @@
     const userDisplay = clean;
     let taskPrompt = clean;
     if (attachments.length) {
-      const snippets = attachments.map(file => "\n\nAttached file: " + file.name + "\n\`\`\`text\n" + file.content + "\n\`\`\`").join("");
+      const snippets = attachments.map(file => "\n\nAttached file: " + file.name + "\n" + file.content).join("");
       taskPrompt = (clean + snippets).slice(0, 4900);
     }
     active.push({ role: "user", text: userDisplay });
