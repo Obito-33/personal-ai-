@@ -29,7 +29,7 @@ export async function streamTaskEvents(request, env, taskId, userId) {
   const headerCursor = request.headers.get("Last-Event-ID");
   const queryCursor = new URL(request.url).searchParams.get("after");
   const cursor = parseTaskEventCursor(headerCursor || queryCursor || "");
-  if (!cursor) return new Response(JSON.stringify({ error: "Invalid task event cursor." }), {
+  if (cursor === null) return new Response(JSON.stringify({ error: "Invalid task event cursor." }), {
     status: 400, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
   });
 
