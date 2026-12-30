@@ -43,8 +43,7 @@
     <main class="shell">
       <section class="workspace">
         <div class="panel task-panel"><div class="panel-heading"><div><span class="step">01</span><h2>Choose a repository</h2></div><span class="muted">GitHub App access</span></div>
-          <label for="repository-picker">Installed repositories</label><select id="repository-picker" aria-label="Select an installed GitHub repository" disabled><option value="">Sign in to load repositories…</option></select>
-          <label for="repository-url">Or paste a GitHub repository URL</label><div class="repo-input-row"><input id="repository-url" list="repository-options" type="url" placeholder="https://github.com/owner/repository" maxlength="500" disabled><datalist id="repository-options"></datalist><button id="inspect-repository" class="primary" disabled>Inspect →</button></div>
+          <label for="repository-picker">Choose an installed repository</label><select id="repository-picker" disabled><option value="">Loading installed repositories…</option></select><label for="repository-url">Or paste a GitHub repository URL</label><div class="repo-input-row"><input id="repository-url" list="repository-options" type="url" placeholder="https://github.com/owner/repository" maxlength="500" disabled><datalist id="repository-options"></datalist><button id="inspect-repository" class="primary" disabled>Inspect →</button></div>
           <div id="repo-status" class="status">Connect GitHub to inspect a repository.</div>
           <div id="repo-details" class="repo-details" hidden><div class="repo-meta"><div><strong id="repo-name"></strong><span id="repo-branch"></span></div><span id="repo-visibility" class="badge"></span></div><div class="file-heading"><strong>Repository files</strong><span id="file-count"></span></div><ul id="file-list" class="file-list"></ul><p id="tree-note" class="muted"></p></div>
         </div>
