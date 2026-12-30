@@ -8,9 +8,9 @@ This is an integrated personal-assistant and coding-agent foundation, not an unr
 
 - Core chat, browser voice input/read-aloud, local and authenticated D1 conversation history, memory, reminders, bounded web search, FLUX image generation, PDF text extraction, screen analysis, and an installable PWA shell are implemented.
 - The coding agent inspects GitHub repositories, plans against a pinned `main` SHA, prepares bounded multi-file changes, shows diffs, and commits only after explicit owner approval.
-- D1-backed tasks/events, Queue processing, rate limits, audit records, and scheduled cleanup are implemented.
+- D1-backed tasks/events, Queue processing, authenticated Server-Sent Events (SSE) for live task progress with reconnect/resume, rate limits, audit records, and scheduled cleanup are implemented.
 - Google/GitHub OAuth handlers exist in source; real browser sign-in and provider credential configuration still require verification.
-- Arbitrary repository code execution, isolated test/build runner, token streaming, deployment integrations, native Android/Windows control, and push delivery are not implemented.
+- Arbitrary repository code execution, isolated test/build runner, assistant token streaming, deployment integrations, native Android/Windows control, and push delivery are not implemented.
 
 ## Audit and verification
 
