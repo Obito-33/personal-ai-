@@ -1,4 +1,4 @@
-import { complete } from "./ai.js";
+import { complete, DEFAULT_MODEL } from "./ai.js";
 
 const MAX_MESSAGES = 12;
 const MAX_MESSAGE_CHARS = 6_000;
