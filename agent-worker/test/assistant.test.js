@@ -128,3 +128,48 @@ test("GOLD removes web search from later rounds after its per-turn search quota 
   assert.ok(!toolSets[2].includes("web_search"));
   assert.ok(toolSets[2].includes("list_memories"));
 });
+
+test("GOLD reports personal tool database failures to the model and continues the chat", async () => {
+  const seen = [];
+  let calls = 0;
+  const env = {
+    WORKERS_AI_FREE_PLAN_CONFIRMED: "true",
+    DB: { prepare() { throw new Error("database internals must not be exposed"); } },
+    AI: { async run(model, options) {
+      calls++;
+      seen.push(options.messages);
+      if (calls === 1) return { choices: [{ message: {
+        content: "",
+        tool_calls: [{ id: "call-save-fail", type: "function", function: {
+          name: "save_memory", arguments: JSON.stringify({ content: "A harmless preference." })
+        } }]
+      } }] };
+      return { choices: [{ message: { content: "The save could not be completed.", tool_calls: [] } }] };
+    } }
+  };
+  const reply = await createAssistantReply(env, {
+    messages: [{ role: "user", text: "Remember that I like concise replies." }]
+  }, [], null, "owner-1");
+  assert.equal(reply, "The save could not be completed.");
+  const toolReply = seen[1].find(message => message.role === "tool");
+  assert.equal(toolReply.name, "save_memory");
+  assert.equal(toolReply.tool_call_id, "call-save-fail");
+  assert.match(toolReply.content, /failed temporarily/);
+  assert.doesNotMatch(toolReply.content, /database internals/);
+});
+
+test("GOLD rejects tool calls without IDs rather than sending an invalid tool response", async () => {
+  const env = {
+    WORKERS_AI_FREE_PLAN_CONFIRMED: "true",
+    DB: { prepare() { return { bind() { return { async run() { return { meta: { changes: 1 } }; } }; } }; } },
+    AI: { async run() {
+      return { choices: [{ message: { content: "", tool_calls: [
+        { type: "function", function: { name: "list_memories", arguments: "{}" } }
+      ] } }] };
+    } }
+  };
+  await assert.rejects(
+    createAssistantReply(env, { messages: [{ role: "user", text: "What do you remember?" }] }, [], null, "owner-1"),
+    /tool call without an ID/
+  );
+});
