@@ -4,16 +4,10 @@ const POLL_INTERVAL_MS = 1_000;
 const MAX_EVENTS_PER_POLL = 50;
 
 export function parseTaskEventCursor(value) {
-  if (typeof value !== "string" || !value) return { createdAt: 0, eventId: "" };
-  const match = value.match(/^(0|[1-9][0-9]{0,11})~([A-Za-z0-9_-]{1,64})$/);
-  if (!match) return null;
-  const createdAt = Number(match[1]);
-  if (!Number.isSafeInteger(createdAt)) return null;
-  return { createdAt, eventId: match[2] };
-}
-
-function encodeEventId(event) {
-  return String(event.created_at) + "~" + event.event_id;
+  if (typeof value !== "string" || !value) return 0;
+  if (!/^(0|[1-9][0-9]{0,15})$/.test(value)) return null;
+  const sequence = Number(value);
+  return Number.isSafeInteger(sequence) ? sequence : null;
 }
 
 function frame(event, data, id) {
@@ -47,27 +41,23 @@ export async function streamTaskEvents(request, env, taskId, userId) {
         if (!cancelled) controller.enqueue(encoder.encode(frame(event, data, id)));
       };
       void (async () => {
-        let lastCreatedAt = cursor.createdAt;
-        let lastEventId = cursor.eventId;
+        let lastSequence = cursor;
         const deadline = Date.now() + MAX_STREAM_MS;
         send("ready", { taskId, status: task.status }, null);
         try {
           while (!cancelled && Date.now() < deadline) {
             const result = await env.DB.prepare(
-              "SELECT event_id, event_type, detail, created_at FROM task_events " +
-              "WHERE task_id = ? AND (created_at > ? OR (created_at = ? AND event_id > ?)) " +
-              "ORDER BY created_at ASC, event_id ASC LIMIT ?"
-            ).bind(taskId, lastCreatedAt, lastCreatedAt, lastEventId, MAX_EVENTS_PER_POLL).all();
+              undefined
+            ).bind(taskId, lastSequence, MAX_EVENTS_PER_POLL).all();
             const events = result.results || [];
             for (const item of events) {
-              const id = encodeEventId(item);
+              const id = String(item.sequence);
               send("task_event", {
                 event_type: item.event_type,
                 detail: item.detail,
                 created_at: item.created_at
               }, id);
-              lastCreatedAt = Number(item.created_at);
-              lastEventId = String(item.event_id);
+              lastSequence = Number(item.sequence);
             }
             const current = await env.DB.prepare(
               "SELECT status FROM tasks WHERE task_id = ? AND user_id = ?"
