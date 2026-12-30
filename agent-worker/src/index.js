@@ -108,7 +108,7 @@ export default {
         if (result.ok) await recordAudit(env.DB, auth.userId, "memory.saved", result.memory.memory_id);
         return withCors(json(result.ok ? result : { error: result.error }, result.status || 201), request, env);
       }
-      const memoryMatch = url.pathname.match(/^\\/api\\/memory\\/([0-9a-f-]{36})$/i);
+      const memoryMatch = url.pathname.match(/^\/api\/memory\/([0-9a-f-]{36})$/i);
       if (memoryMatch && request.method === "DELETE") {
         const deleted = await deleteMemory(env, auth.userId, memoryMatch[1]);
         return withCors(deleted ? json({ deleted: true }) : json({ error: "Memory not found." }, 404), request, env);
@@ -123,7 +123,7 @@ export default {
         if (result.ok) await recordAudit(env.DB, auth.userId, "reminder.created", result.reminder.reminder_id);
         return withCors(json(result.ok ? result : { error: result.error }, result.status || 201), request, env);
       }
-      const reminderMatch = url.pathname.match(/^\\/api\\/reminders\\/([0-9a-f-]{36})(?:\\/(complete))?$/i);
+      const reminderMatch = url.pathname.match(/^\/api\/reminders\/([0-9a-f-]{36})(?:\/(complete))?$/i);
       if (reminderMatch && request.method === "POST" && reminderMatch[2] === "complete") {
         const completed = await completeReminder(env, auth.userId, reminderMatch[1]);
         return withCors(completed ? json({ completed: true }) : json({ error: "Reminder not found." }, 404), request, env);
