@@ -33,7 +33,7 @@ Secrets are never placed in `coding-config.js`, HTML, or other Pages assets. `ag
 
 Cloudflare Workers AI has a shared 10,000-Neuron daily free allocation. Inference is disabled unless the account owner confirms the Workers Free plan. Each request also atomically reserves estimated usage against a 7,000-Neuron daily app limit in D1, counting every UTF-8 input byte as a token and reserving the full output limit. This is intentionally conservative. The app cannot see usage from other applications on the account, so do not enable the confirmation variable on a Workers Paid account. Recheck [current Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) before configuration.
 
-The live health endpoint currently reports `aiReady:false`. After verifying the Cloudflare account is on the **Workers Free** plan, set the confirmation with `npx wrangler secret put WORKERS_AI_FREE_PLAN_CONFIRMED` and enter `true`. Keep `ALLOW_METERED_AI` unset. If the account is Paid or the plan is uncertain, leave inference disabled.
+The latest verified Worker deployment (run #89, code commit `d1d6ae9fdd4ea52dbd94b9071e5ad09275f9c322`) returned `/health` with `aiReady:true`. This confirms the deployed Worker reports its AI binding/configuration ready; it does not prove unlimited usage or independently verify the Cloudflare account's billing plan. Keep `ALLOW_METERED_AI` unset. Re-check the account plan and current Cloudflare limits before changing AI configuration.
 
 ## Google OAuth
 
@@ -69,4 +69,4 @@ npx wrangler secret put GITHUB_APP_ID
 npx wrangler secret put GITHUB_APP_PRIVATE_KEY
 ```
 
-The last verified deployed commit is `6f7b9159334276444b79c62c9569cd63bd864862`. Current conversation-persistence changes and migration are not live until reviewed and pushed; the normal `main` workflow applies the migration and deploys them.
+The latest verified deployed code commit is `d1d6ae9fdd4ea52dbd94b9071e5ad09275f9c322` (Worker deploy run #89 succeeded). Later documentation-only commits do not change the deployed Worker.
