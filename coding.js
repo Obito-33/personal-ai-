@@ -329,8 +329,23 @@
         const maxTimer = setTimeout(() => fail(new Error("Live task progress timed out. Switching to status checks.")), 10 * 60 * 1000);
         stream.onopen = () => { connectionErrors = 0; };
         stream.addEventListener("ready", () => clearTimeout(connectTimer));
-        stream.addEventListener("task_event", async () => {
-          try { await refresh(); } catch (error) { fail(error); }
+        stream.addEventListener("task_event", event => {
+          try {
+            const update = JSON.parse(event.data);
+            const progress = document.getElementById("task-progress");
+            const item = document.createElement("li");
+            const label = document.createElement("strong");
+            label.textContent = String(update.event_type || "Task update").replaceAll("_", " ");
+            item.append(label);
+            if (update.detail) {
+              const detail = document.createElement("span");
+              detail.textContent = " · " + update.detail;
+              item.append(detail);
+            }
+            progress.append(item);
+            while (progress.children.length > 12) progress.firstElementChild.remove();
+            document.getElementById("task-result-status").textContent = update.event_type || "Working";
+          } catch {}
         });
         stream.addEventListener("task_state", async () => {
           try {
@@ -360,7 +375,7 @@
             await loadTaskHistory();
             return;
           }
-          await new Promise(resolve => setTimeout(resolve, 5000));
+          await new Promise(resolve => setTimeout(resolve, 30000));
         }
         document.getElementById("task-result-error").textContent =
           "This task is still running in the background. Select it in Recent tasks to resume checking.";
