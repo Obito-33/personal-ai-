@@ -33,7 +33,7 @@ export async function searchWeb(env, userId, query) {
         href = target.href;
       } catch { continue; }
       const titleHtml = anchor[0].replace(/^<a\b[^>]*>/i, "").replace(/<\/a>$/i, "");
-      const snippetMatch = bounded.match(/class="result__snippet"[^>]*>([\s\S]*?)<\//i);
+      const snippetMatch = bounded.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/(?:div|a|span|p)>/i);
       results.push({ title: stripTags(titleHtml).slice(0, 180), url: href, snippet: stripTags(snippetMatch?.[1] || "").slice(0, 400) });
       if (results.length >= 5) break;
     }
