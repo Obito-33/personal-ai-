@@ -27,4 +27,4 @@ dead_letter_queue = "jesustyson-agent-tasks-dead-letter"
 
 
 [triggers]
-crons = ["0 3 * * *"]
+crons = ["0 3 * * *", "*/5 * * * *"]

@@ -6,6 +6,7 @@ import { DEFAULT_MODEL, assertAIConfigured } from "./ai.js";
 import { createAssistantReply } from "./assistant.js";
 import { deleteConversation, listConversations, saveConversation } from "./conversations.js";
 import { addMemory, deleteMemory, listMemories, addReminder, listReminders, completeReminder, deleteReminder, markDueReminders } from "./personal.js";
+import { searchWeb, generateImage } from "./tools.js";
 import { approveAndCommitTask } from "./commits.js";
 import {
   finishGithubLogin, finishGoogleLogin, logout, requireSession,
@@ -97,6 +98,22 @@ export default {
           await recordAudit(env.DB, auth.userId, "assistant.chat", "workers-ai");
           return withCors(json({ reply, model: env.MODEL_NAME || DEFAULT_MODEL }), request, env);
         } catch (error) { return withCors(errorResponse(error), request, env); }
+      }
+      if (url.pathname === "/api/search" && request.method === "POST") {
+        if (request.headers.get("Origin") !== new URL(env.FRONTEND_URL).origin) return withCors(json({ error: "A same-origin request is required." }, 403), request, env);
+        const body = await readJson(request, 4_000);
+        if (!body.ok) return withCors(json({ error: body.error }, body.status), request, env);
+        const result = await searchWeb(env, auth.userId, body.value.query);
+        if (result.ok) await recordAudit(env.DB, auth.userId, "assistant.web_search", result.query);
+        return withCors(json(result.ok ? result : { error: result.error }, result.status || 200), request, env);
+      }
+      if (url.pathname === "/api/images" && request.method === "POST") {
+        if (request.headers.get("Origin") !== new URL(env.FRONTEND_URL).origin) return withCors(json({ error: "A same-origin request is required." }, 403), request, env);
+        const body = await readJson(request, 4_000);
+        if (!body.ok) return withCors(json({ error: body.error }, body.status), request, env);
+        const result = await generateImage(env, auth.userId, body.value.prompt);
+        if (result.ok) { await recordAudit(env.DB, auth.userId, "assistant.image_generated", "flux-1-schnell"); return withCors(json({ dataURI: result.dataURI }), request, env); }
+        return withCors(json({ error: result.error }, result.status), request, env);
       }
       if (url.pathname === "/api/memory" && request.method === "GET") {
         return withCors(json({ memories: await listMemories(env, auth.userId, 100) }), request, env);
@@ -255,7 +272,8 @@ export default {
     }
   },
 
-  async scheduled(_event, env, ctx) {
-    ctx.waitUntil(Promise.all([cleanup(env.DB), markDueReminders(env)]));
+  async scheduled(event, env, ctx) {
+    if (event.cron === "0 3 * * *") ctx.waitUntil(cleanup(env.DB));
+    ctx.waitUntil(markDueReminders(env));
   }
 };
