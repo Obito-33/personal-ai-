@@ -3,7 +3,7 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 
 [vars]
-FRONTEND_URL = "https://obito-33.github.io/personal-ai-"
+FRONTEND_URL = "https://obito-33.github.io/ets-2-driver"
 AI_PROVIDER = "workers-ai"
 WORKERS_AI_FREE_PLAN_CONFIRMED = "true"
 
