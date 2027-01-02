@@ -295,11 +295,11 @@
       selectedModel = allowedModels.includes(storedModel) ? storedModel : name;
       const selectedLabel = "Gemma 4";
       const provider = info.provider || "Unknown provider";
-      $("modelName").textContent = name;
-      $("modelMenuName").textContent = name;
-      $("modelMenuProvider").textContent = provider;
+      $("modelName").textContent = selectedLabel;
+      $("modelMenuName").textContent = selectedLabel;
+      $("modelMenuProvider").textContent = provider + " · " + name;
       $("providerName").textContent = provider;
-      document.querySelectorAll("[data-active-model]").forEach(node => { node.textContent = name; });
+      document.querySelectorAll("[data-active-model]").forEach(node => { node.textContent = selectedLabel; });
       const readiness = info.aiReady ? "AI ready · free-plan limit enabled" : "AI setup required · inference is blocked";
       statusNodes.forEach(node => { if (node) node.textContent = readiness; });
       $("providerStatus").dataset.ready = String(Boolean(info.aiReady));
